@@ -7,16 +7,22 @@
   <meta name="description" content="Official product directory by Xingdu Cai (XQuant). Independent quantitative trading tools for MetaTrader 5 & NinjaTrader 8, and local zero-upload financial reporting software for Excel & Web." />
   <style>
     :root {
-      --bg: #0f1318;
-      --surface: #161b22;
-      --surface-hover: #1c222b;
-      --border: #262e3a;
-      --text: #e6edf3;
-      --text-muted: #8b949e;
-      --accent: #3b82f6;
-      --accent-subtle: rgba(59, 130, 246, 0.12);
-      --green: #22c55e;
-      --amber: #f59e0b;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-hover: #94a3b8;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #0f172a;
+      --primary-hover: #1e293b;
+      --accent: #1d4ed8;
+      --green-bg: #f0fdf4;
+      --green-text: #15803d;
+      --green-border: #bbf7d0;
+      --amber-bg: #fffbeb;
+      --amber-text: #b45309;
+      --amber-border: #fde68a;
     }
 
     * {
@@ -39,15 +45,16 @@
     }
 
     .container {
-      max-width: 1020px;
+      max-width: 1000px;
       margin: 0 auto;
       padding: 0 24px;
     }
 
     /* Header */
     header {
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 20px 0;
+      padding: 18px 0;
     }
 
     .header-inner {
@@ -62,29 +69,30 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 16px;
-      letter-spacing: 0.02em;
+      letter-spacing: -0.01em;
     }
 
     .brand-mark {
-      width: 26px;
-      height: 26px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      width: 28px;
+      height: 28px;
+      background: var(--primary);
+      color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
-      color: var(--accent);
+      border-radius: 2px;
     }
 
     nav {
       display: flex;
-      gap: 20px;
+      gap: 24px;
       font-size: 14px;
-      color: var(--text-muted);
+      font-weight: 500;
+      color: var(--text-secondary);
     }
 
     nav a:hover {
@@ -93,109 +101,122 @@
 
     /* Hero */
     .hero {
-      padding: 64px 0 48px;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
+      padding: 56px 0 48px;
     }
 
-    .hero-tag {
+    .hero-eyebrow {
       font-size: 12px;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       color: var(--accent);
-      margin-bottom: 12px;
       font-weight: 600;
+      margin-bottom: 12px;
     }
 
     .hero h1 {
-      font-size: clamp(28px, 4vw, 40px);
-      font-weight: 600;
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 700;
       line-height: 1.25;
-      margin-bottom: 16px;
       letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      color: var(--text);
     }
 
     .hero p {
       max-width: 680px;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       font-size: 16px;
     }
 
     /* Sections */
     section {
-      padding: 48px 0;
+      padding: 40px 0 16px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
       border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 20px;
     }
 
     .section-title {
       font-size: 13px;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--text-muted);
-      margin-bottom: 24px;
-      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      font-weight: 700;
     }
 
     /* Grid & Cards */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 16px;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 2px;
       padding: 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .card:hover {
-      background: var(--surface-hover);
-      border-color: #364152;
+      border-color: var(--border-hover);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
     .card-top {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 10px;
     }
 
     .card h3 {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 600;
+      color: var(--text);
     }
 
     .status {
       font-size: 11px;
-      padding: 2px 8px;
+      font-weight: 600;
+      padding: 2px 7px;
       border: 1px solid var(--border);
       color: var(--text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       white-space: nowrap;
+      border-radius: 2px;
     }
 
     .status.live {
-      color: var(--green);
-      border-color: rgba(34, 197, 94, 0.35);
-      background: rgba(34, 197, 94, 0.08);
+      color: var(--green-text);
+      background: var(--green-bg);
+      border-color: var(--green-border);
     }
 
     .status.review {
-      color: var(--amber);
-      border-color: rgba(245, 158, 11, 0.35);
-      background: rgba(245, 158, 11, 0.08);
+      color: var(--amber-text);
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
     }
 
     .card p {
       font-size: 14px;
-      color: var(--text-muted);
-      margin-bottom: 18px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
     }
 
     .tags {
@@ -208,14 +229,15 @@
     .tag {
       font-size: 12px;
       padding: 2px 8px;
-      background: rgba(255, 255, 255, 0.04);
+      background: #f1f5f9;
       border: 1px solid var(--border);
-      color: #c9d1d9;
+      color: var(--text-secondary);
+      border-radius: 2px;
     }
 
     .actions {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -224,31 +246,34 @@
       font-weight: 500;
       padding: 8px 14px;
       border: 1px solid var(--border);
-      background: transparent;
+      background: var(--surface);
       color: var(--text);
+      border-radius: 2px;
       display: inline-block;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
 
     .btn:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: #4b5563;
+      background: #f1f5f9;
+      border-color: var(--border-hover);
     }
 
     .btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--primary);
+      border-color: var(--primary);
       color: #ffffff;
     }
 
     .btn.primary:hover {
-      background: #2563eb;
-      border-color: #2563eb;
+      background: var(--primary-hover);
     }
 
     /* Footer */
     footer {
-      padding: 36px 0 48px;
+      margin-top: 48px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 28px 0;
       font-size: 13px;
       color: var(--text-muted);
     }
@@ -263,7 +288,8 @@
 
     .footer-links {
       display: flex;
-      gap: 18px;
+      gap: 20px;
+      font-weight: 500;
     }
 
     .footer-links a:hover {
@@ -287,18 +313,22 @@
     </div>
   </header>
 
-  <main class="container">
-    <div class="hero">
-      <div class="hero-tag">Official Product Directory</div>
+  <div class="hero">
+    <div class="container">
+      <div class="hero-eyebrow">Official Product Directory</div>
       <h1>Deterministic financial software &amp; quantitative trading tools.</h1>
       <p>
         Built by Xingdu Cai. Focused on clean architecture, local privacy-first processing, and low-maintenance utilities across Microsoft Excel, MetaTrader 5, and NinjaTrader 8.
       </p>
     </div>
+  </div>
 
+  <main class="container">
     <!-- Financial & Office Utilities -->
     <section id="financial">
-      <div class="section-title">Financial &amp; Office Utilities</div>
+      <div class="section-header">
+        <div class="section-title">Financial &amp; Office Utilities</div>
+      </div>
       <div class="grid">
         <article class="card">
           <div>
@@ -311,7 +341,7 @@
             </p>
             <div class="tags">
               <span class="tag">Web &amp; Excel</span>
-              <span class="tag">100% Local</span>
+              <span class="tag">Local Processing</span>
               <span class="tag">EN / 中文</span>
               <span class="tag">Free / $29 PRO</span>
             </div>
@@ -326,7 +356,9 @@
 
     <!-- Quantitative Trading Tools -->
     <section id="trading">
-      <div class="section-title">Quantitative Trading Suite (XQuant)</div>
+      <div class="section-header">
+        <div class="section-title">Quantitative Trading Suite (XQuant)</div>
+      </div>
       <div class="grid">
         <article class="card">
           <div>
@@ -390,8 +422,10 @@
     </section>
 
     <!-- Guides & Articles -->
-    <section id="articles" style="border-bottom: none;">
-      <div class="section-title">Guides &amp; Technical Notes</div>
+    <section id="articles">
+      <div class="section-header">
+        <div class="section-title">Guides &amp; Technical Notes</div>
+      </div>
       <div class="grid">
         <article class="card">
           <div>
