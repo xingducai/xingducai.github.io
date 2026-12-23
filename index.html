@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xingdu Cai | XQuant — Quantitative Trading & Local Financial Software</title>
+  <meta name="description" content="Official product directory by Xingdu Cai (XQuant). Independent quantitative trading tools for MetaTrader 5 & NinjaTrader 8, and local zero-upload financial reporting software for Excel & Web." />
+  <style>
+    :root {
+      --bg: #0f1318;
+      --surface: #161b22;
+      --surface-hover: #1c222b;
+      --border: #262e3a;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #3b82f6;
+      --accent-subtle: rgba(59, 130, 246, 0.12);
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    nav {
+      display: flex;
+      gap: 20px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    nav a:hover {
+      color: var(--text);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 48px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-tag {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 600;
+      line-height: 1.25;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      max-width: 680px;
+      color: var(--text-muted);
+      font-size: 16px;
+    }
+
+    /* Sections */
+    section {
+      padding: 48px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      font-weight: 600;
+    }
+
+    /* Grid & Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      background: var(--surface-hover);
+      border-color: #364152;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card h3 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .status {
+      font-size: 11px;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .status.live {
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    .status.review {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 2px 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: #c9d1d9;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      display: inline-block;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: #4b5563;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover {
+      background: #2563eb;
+      border-color: #2563eb;
+    }
+
+    /* Footer */
+    footer {
+      padding: 36px 0 48px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 18px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark">Σ</span>
+        <span>Xingdu Cai <span style="color: var(--text-muted); font-weight: 400;">/ XQuant</span></span>
+      </div>
+      <nav>
+        <a href="#financial">Financial Tools</a>
+        <a href="#trading">Quantitative Trading</a>
+        <a href="#articles">Guides</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div class="hero-tag">Official Product Directory</div>
+      <h1>Deterministic financial software &amp; quantitative trading tools.</h1>
+      <p>
+        Built by Xingdu Cai. Focused on clean architecture, local privacy-first processing, and low-maintenance utilities across Microsoft Excel, MetaTrader 5, and NinjaTrader 8.
+      </p>
+    </div>
+
+    <!-- Financial & Office Utilities -->
+    <section id="financial">
+      <div class="section-title">Financial &amp; Office Utilities</div>
+      <div class="grid">
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <h3>ReportHub Finance</h3>
+              <span class="status live">Live</span>
+            </div>
+            <p>
+              Convert raw spreadsheets into institutional-grade financial reports directly in your browser or Excel. Runs locally with zero data upload and no login required.
+            </p>
+            <div class="tags">
+              <span class="tag">Web &amp; Excel</span>
+              <span class="tag">100% Local</span>
+              <span class="tag">EN / 中文</span>
+              <span class="tag">Free / $29 PRO</span>
+            </div>
+          </div>
+          <div class="actions">
+            <a class="btn primary" href="https://xingducai.github.io/reporthub-finance/" target="_blank" rel="noopener">Launch Web Tool</a>
+            <a class="btn" href="https://xingdu.gumroad.com/l/reporthub-finance-pro" target="_blank" rel="noopener">Get PRO ($29)</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Quantitative Trading Tools -->
+    <section id="trading">
+      <div class="section-title">Quantitative Trading Suite (XQuant)</div>
+      <div class="grid">
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <h3>XQuant Hub Ultra</h3>
+              <span class="status live">MQL5 Live</span>
+            </div>
+            <p>
+              All-in-one flagship MetaTrader 5 analytical hub featuring 400+ non-repaint indicators, Canvas SMC, 10 Harmonic Patterns, and integrated risk management.
+            </p>
+            <div class="tags">
+              <span class="tag">MetaTrader 5</span>
+              <span class="tag">Non-Repaint</span>
+              <span class="tag">Paid</span>
+            </div>
+          </div>
+          <div class="actions">
+            <a class="btn primary" href="https://www.mql5.com/en/market/product/216274" target="_blank" rel="noopener">View on MQL5 Market</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <h3>XQuant Indicator Hub</h3>
+              <span class="status live">MQL5 Live</span>
+            </div>
+            <p>
+              Free modular MetaTrader 5 hub bringing essential non-repaint technical indicators and clean institutional charting utilities into one lightweight terminal.
+            </p>
+            <div class="tags">
+              <span class="tag">MetaTrader 5</span>
+              <span class="tag">Free</span>
+              <span class="tag">Lightweight</span>
+            </div>
+          </div>
+          <div class="actions">
+            <a class="btn primary" href="https://www.mql5.com/en/market/product/214993" target="_blank" rel="noopener">Download Free</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <h3>XQuant NinjaTrader 8 Suite</h3>
+              <span class="status review">In Review</span>
+            </div>
+            <p>
+              Quantitative charting and analytical indicator suite built natively for NinjaTrader 8. Currently finalizing vendor onboarding and platform review.
+            </p>
+            <div class="tags">
+              <span class="tag">NinjaTrader 8</span>
+              <span class="tag">Coming Soon</span>
+            </div>
+          </div>
+          <div class="actions">
+            <span class="btn" style="opacity: 0.6; cursor: default;">Pending Release</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Guides & Articles -->
+    <section id="articles" style="border-bottom: none;">
+      <div class="section-title">Guides &amp; Technical Notes</div>
+      <div class="grid">
+        <article class="card">
+          <div>
+            <div class="card-top">
+              <h3>Documentation &amp; Articles</h3>
+              <span class="status">Coming Soon</span>
+            </div>
+            <p>
+              Deep dives on local-first Excel financial reporting, deterministic layouts vs. AI chatbots, and quantitative market microstructure notes.
+            </p>
+          </div>
+          <div class="actions">
+            <a class="btn" href="https://github.com/xingducai" target="_blank" rel="noopener">Browse GitHub Profile</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>&copy; 2026 Xingdu Cai · XQuant. All tools run with strict scope and privacy focus.</div>
+      <div class="footer-links">
+        <a href="https://github.com/xingducai" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://xingdu.gumroad.com/l/reporthub-finance-pro" target="_blank" rel="noopener">Gumroad</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
