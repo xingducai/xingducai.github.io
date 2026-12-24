@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stop Taking Screenshots of Excel Tables: Export Standalone Offline HTML & Board-Ready PDFs | ReportHub Finance</title>
+    <meta name="description" content="Replace blurry Excel screenshots and broken print pagination with deterministic 2-page A4 landscape PDFs and standalone offline HTML reports using ReportHub Finance." />
+    <link rel="canonical" href="https://xingducai.github.io/articles/stop-screenshotting-excel-tables.html" />
+    <style>
+        :root {
+            --navy: #0f172a;
+            --slate: #1e293b;
+            --text: #0f172a;
+            --muted: #475569;
+            --border: #cbd5e1;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 16px;
+            line-height: 1.65;
+        }
+        header {
+            background: var(--navy);
+            color: #ffffff;
+            border-bottom: 1px solid var(--slate);
+            padding: 16px 24px;
+        }
+        .nav {
+            max-width: 840px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+        .nav a {
+            color: #e2e8f0;
+            text-decoration: none;
+            margin-left: 20px;
+        }
+        .nav a:hover { color: #ffffff; text-decoration: underline; }
+        .brand {
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #ffffff;
+            margin-left: 0 !important;
+        }
+        main {
+            max-width: 840px;
+            margin: 36px auto;
+            padding: 40px 44px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+        .meta {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+        }
+        h1 {
+            font-size: 30px;
+            line-height: 1.25;
+            margin: 0 0 20px 0;
+            color: var(--navy);
+            font-weight: 700;
+        }
+        h2 {
+            font-size: 20px;
+            margin: 34px 0 12px 0;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+            color: var(--navy);
+        }
+        p { margin: 0 0 16px 0; }
+        ul { margin: 0 0 18px 0; padding-left: 22px; }
+        li { margin-bottom: 8px; }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 14px;
+            background: #f1f5f9;
+            padding: 2px 5px;
+            border: 1px solid #e2e8f0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 18px 0 24px 0;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: var(--bg);
+            color: var(--navy);
+            font-weight: 600;
+        }
+        .callout {
+            border-left: 3px solid var(--navy);
+            background: var(--bg);
+            padding: 16px 20px;
+            margin: 24px 0;
+            border-top: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        .cta-box {
+            margin-top: 36px;
+            padding: 24px;
+            background: var(--bg);
+            border: 1px solid var(--navy);
+        }
+        .cta-box h3 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+            color: var(--navy);
+        }
+        .cta-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            border: 1px solid var(--navy);
+        }
+        .btn-primary {
+            background: var(--navy);
+            color: #ffffff;
+        }
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--navy);
+        }
+        footer {
+            max-width: 840px;
+            margin: 0 auto 48px auto;
+            padding: 0 4px;
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+        }
+        footer a { color: var(--muted); text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+        @media (max-width: 640px) {
+            main { margin: 16px; padding: 24px 20px; }
+            h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="nav">
+        <a class="brand" href="https://xingducai.github.io/">XINGDU CAI</a>
+        <div>
+            <a href="https://xingducai.github.io/">Hub</a>
+            <a href="https://xingducai.github.io/reporthub-finance/">ReportHub Finance</a>
+            <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a>
+        </div>
+    </div>
+</header>
+
+<main>
+    <article>
+        <div class="meta">Workflow Guide · ReportHub Finance · Dec 2026</div>
+        <h1>Stop Taking Screenshots of Excel Tables: Export Standalone Offline HTML &amp; Board-Ready PDFs</h1>
+
+        <p>Before every weekly review or monthly close, finance analysts still spend 15 to 30 minutes fighting the same formatting friction: nudging Excel print margins so the last column doesn't spill onto a blank page, or taking blurry screenshots of spreadsheets to paste into emails and slide decks.</p>
+
+        <p>Screenshots break text search, look jagged on high-DPI screens, and cannot be sorted or audited by the reader. Meanwhile, moving simple reporting tables into a full cloud BI platform adds IT security reviews and recurring seat licenses.</p>
+
+        <h2>Workflow Comparison</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Approach</th>
+                <th>Readability &amp; Audit</th>
+                <th>Data Privacy</th>
+                <th>Effort per Report</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td><strong>Excel Screenshots</strong></td>
+                <td>Blurry on zoom; unsearchable; static image</td>
+                <td>Local</td>
+                <td>Repeated manual cropping every cycle</td>
+            </tr>
+            <tr>
+                <td><strong>Manual Print-to-PDF</strong></td>
+                <td>Crisp text, but fragile page breaks and clipped columns</td>
+                <td>Local</td>
+                <td>High margin &amp; scaling trial-and-error</td>
+            </tr>
+            <tr>
+                <td><strong>Cloud BI / SaaS Dashboards</strong></td>
+                <td>Interactive, requires viewer login or seat license</td>
+                <td>Data uploaded to vendor cloud</td>
+                <td>Setup, schema mapping, and subscription overhead</td>
+            </tr>
+            <tr>
+                <td><strong>ReportHub Finance</strong></td>
+                <td>Vector PDF + sortable standalone offline HTML</td>
+                <td>100% local (0 KB uploaded)</td>
+                <td>Select range → choose template → export</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h2>3 Institutional Templates Out of the Box</h2>
+        <p>Instead of building layouts from scratch, <strong>ReportHub Finance</strong> renders your selected Excel range into three deterministic, print-safe templates using pure CSS and SVG:</p>
+        <ul>
+            <li><strong>Executive Summary:</strong> Top-level KPI cards, variance bars, and mix overview built for leadership briefings.</li>
+            <li><strong>Expense Breakdown:</strong> Stacked share comparisons, group breakdowns, and Pareto sorting for budget-vs-actual variance reviews.</li>
+            <li><strong>Ranking Board:</strong> Top-3 podium highlights and spread-versus-mean comparisons for branch, product, or account performance.</li>
+        </ul>
+
+        <div class="callout">
+            <strong>Two Portable Deliverables:</strong> Export a crisp <strong>PDF</strong> with clean A4 landscape pagination and timestamped filenames (ready for archiving or board packets), or a single <strong>Standalone Offline HTML</strong> file that recipients can open in any browser and sort by column—with zero internet connection or external dependencies.
+        </div>
+
+        <h2>Related Engineering Notes</h2>
+        <ul>
+            <li><a href="https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html">Why We Built a Zero-Upload Financial Reporting Engine for Excel</a></li>
+            <li><a href="https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html">Parsing Dirty Excel Financials in JavaScript: Accounting Negatives, Currencies &amp; Total Rows</a></li>
+        </ul>
+
+        <div class="cta-box">
+            <h3>Try All 3 Templates Free (No Login, No Upload)</h3>
+            <p>Drop a local <code>.xlsx</code> or <code>.csv</code> file—or click the built-in sample dataset—to preview and export your first board-ready report in seconds.</p>
+            <div class="cta-links">
+                <a class="btn btn-primary" href="https://xingducai.github.io/reporthub-finance/">Open Live Web Workspace</a>
+                <a class="btn btn-secondary" href="https://xingdu.gumroad.com/l/reporthub-finance-pro">White-Label PRO ($29 Once)</a>
+            </div>
+        </div>
+    </article>
+</main>
+
+<footer>
+    <span>Published by Xingdu Cai</span>
+    <span><a href="https://xingducai.github.io/reporthub-finance/privacy.html">Privacy</a> · <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a></span>
+</footer>
+</body>
+</html>
