@@ -16,6 +16,6 @@
 - **MQL5 Market Listing**: https://www.mql5.com/en/market/product/214993
 
 ## Engineering Articles
-- [Why We Built a Zero-Upload Financial Reporting Engine for Excel](https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html)
-- [Parsing Dirty Excel Financials in JavaScript](https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html)
-- [Stop Taking Screenshots of Excel Tables](https://xingducai.github.io/articles/stop-screenshotting-excel-tables.html)
+- [Why We Built a Zero-Upload Financial Reporting Engine for Excel](https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html) [ReportHub Finance]
+- [Parsing Dirty Excel Financials in JavaScript: Accounting Negatives, Currencies & Total Rows](https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html) [ReportHub Finance]
+- [Stop Taking Screenshots of Excel Tables: Export Standalone Offline HTML & Board-Ready PDFs](https://xingducai.github.io/articles/stop-screenshotting-excel-tables.html) [ReportHub Finance]
