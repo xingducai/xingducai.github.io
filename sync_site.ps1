@@ -50,7 +50,7 @@ $hub = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="
 
 $smRows = @('<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', '  <url><loc>https://xingducai.github.io/</loc><lastmod>2026-12-23</lastmod><priority>1.0</priority></url>', '  <url><loc>https://xingducai.github.io/articles/</loc><lastmod>2026-12-23</lastmod><priority>0.9</priority></url>')
 foreach ($a in $list) { $smRows += "  <url><loc>$($a.Url)</loc><lastmod>$($a.Date)</lastmod><priority>0.9</priority></url>" }
-foreach ($u in @('https://xingducai.github.io/reporthub-finance/','https://xingducai.github.io/reporthub-finance/taskpane.html','https://xingducai.github.io/reporthub-finance/support.html','https://xingducai.github.io/reporthub-finance/privacy.html')) { $smRows += "  <url><loc>$u</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>" }
+foreach ($u in @('https://xingducai.github.io/reporthub-finance/','https://xingducai.github.io/reporthub-finance/taskpane.html','https://xingducai.github.io/reporthub-finance/support.html','https://xingducai.github.io/reporthub-finance/privacy.html','https://xingducai.github.io/XQuant-NT8-Workstation/')) { $smRows += "  <url><loc>$u</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>" }
 $smRows += '</urlset>'
 [System.IO.File]::WriteAllText((Join-Path $root 'sitemap.xml'), ($smRows -join "`n") + "`n", $enc)
 

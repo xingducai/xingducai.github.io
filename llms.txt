@@ -13,7 +13,8 @@
 
 ## Quantitative Software: XQuant Suite
 - **Platforms**: MetaTrader 5 (MT5) and NinjaTrader 8 (NT8).
-- **MQL5 Market Listing**: https://www.mql5.com/en/market/product/214993
+- **XQuant Hub Ultra (NinjaTrader 8)**: https://xingducai.github.io/XQuant-NT8-Workstation/ (413 unified technical indicators, Smart Money Concepts, automated OCO risk execution, real-time trade ledger, 15-day trial)
+- **MQL5 Market Listing (MetaTrader 5)**: https://www.mql5.com/en/market/product/214993
 
 ## Engineering Articles
 - [Why We Built a Zero-Upload Financial Reporting Engine for Excel](https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html) [ReportHub Finance]
