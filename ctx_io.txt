@@ -1,0 +1,301 @@
+=== TREE ===
+.gitignore
+index.html
+
+=== D:\company\github_io\index.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Xingdu Cai — XQuant &amp; ReportHub Finance</title>
+    <meta name="description" content="Official software hub for Xingdu Cai. Creator of ReportHub Finance (zero-upload Excel financial reporting add-in &amp; web workspace) and XQuant (quantitative charting &amp; indicator suites for MetaTrader 5 and NinjaTrader 8)." />
+    <link rel="canonical" href="https://xingducai.github.io/" />
+    <style>
+        :root {
+            --navy: #0f172a;
+            --slate: #1e293b;
+            --text: #0f172a;
+            --muted: #475569;
+            --border: #cbd5e1;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        header {
+            background: var(--navy);
+            color: #ffffff;
+            border-bottom: 1px solid var(--slate);
+            padding: 18px 24px;
+        }
+        .nav {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+        .brand {
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #ffffff;
+            text-decoration: none;
+        }
+        .nav-links a {
+            color: #e2e8f0;
+            text-decoration: none;
+            margin-left: 22px;
+        }
+        .nav-links a:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+        main {
+            max-width: 960px;
+            margin: 36px auto;
+            padding: 0 20px;
+        }
+        .hero {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 36px 40px;
+            margin-bottom: 28px;
+        }
+        .kicker {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 10px;
+        }
+        h1 {
+            margin: 0 0 12px 0;
+            font-size: 30px;
+            line-height: 1.25;
+            color: var(--navy);
+        }
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+            max-width: 720px;
+        }
+        h2 {
+            font-size: 18px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--navy);
+            margin: 36px 0 16px 0;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--navy);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 26px 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .card-tag {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: var(--navy);
+            background: var(--bg);
+            border: 1px solid var(--border);
+            display: inline-block;
+            padding: 3px 8px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+        .card h3 {
+            margin: 0 0 10px 0;
+            font-size: 20px;
+            color: var(--navy);
+        }
+        .card p {
+            margin: 0 0 20px 0;
+            font-size: 15px;
+            color: var(--muted);
+        }
+        .card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            border: 1px solid var(--navy);
+        }
+        .btn-primary {
+            background: var(--navy);
+            color: #ffffff;
+        }
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--navy);
+        }
+        .article-list {
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+        .article-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border);
+            text-decoration: none;
+            color: var(--text);
+        }
+        .article-item:last-child {
+            border-bottom: none;
+        }
+        .article-item:hover {
+            background: var(--bg);
+        }
+        .article-title {
+            font-weight: 600;
+            color: var(--navy);
+            display: block;
+            margin-bottom: 4px;
+        }
+        .article-desc {
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .article-meta {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: var(--muted);
+            white-space: nowrap;
+            margin-left: 20px;
+        }
+        footer {
+            max-width: 960px;
+            margin: 48px auto 36px auto;
+            padding: 20px 20px 0 20px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+        }
+        footer a {
+            color: var(--muted);
+            text-decoration: none;
+            margin-left: 16px;
+        }
+        footer a:hover {
+            text-decoration: underline;
+        }
+        @media (max-width: 720px) {
+            .grid { grid-template-columns: 1fr; }
+            .hero { padding: 26px 22px; }
+            .article-item { flex-direction: column; align-items: flex-start; }
+            .article-meta { margin-left: 0; margin-top: 8px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="nav">
+        <a class="brand" href="https://xingducai.github.io/">XINGDU CAI</a>
+        <div class="nav-links">
+            <a href="#products">Products</a>
+            <a href="#articles">Articles</a>
+            <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a>
+        </div>
+    </div>
+</header>
+
+<main>
+    <section class="hero">
+        <div class="kicker">Independent Software Publisher</div>
+        <h1>Local-First Financial Reporting &amp; Quantitative Trading Tools</h1>
+        <p>Deterministic, offline-capable software built for analysts, accountants, and systematic traders. No mandatory cloud uploads, no bloated subscriptions.</p>
+    </section>
+
+    <h2 id="products">Products</h2>
+    <div class="grid">
+        <div class="card">
+            <div>
+                <span class="card-tag">Excel Add-in · Web Workspace</span>
+                <h3>ReportHub Finance</h3>
+                <p>Turn raw Excel variance tables into deterministic 2-page A4 landscape PDFs and standalone offline HTML reports. 100% local processing via Office.js with zero cloud uploads and optional $29 one-time White-Label PRO.</p>
+            </div>
+            <div class="card-actions">
+                <a class="btn btn-primary" href="https://xingducai.github.io/reporthub-finance/">Open Web Workspace</a>
+                <a class="btn btn-secondary" href="https://xingdu.gumroad.com/l/reporthub-finance-pro">PRO ($29 Once)</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <div>
+                <span class="card-tag">MetaTrader 5 · NinjaTrader 8</span>
+                <h3>XQuant Suite</h3>
+                <p>High-performance institutional charting workspaces, watchlist switchers, and modular technical indicator libraries engineered for MetaTrader 5 and NinjaTrader 8.</p>
+            </div>
+            <div class="card-actions">
+                <a class="btn btn-primary" href="https://www.mql5.com/en/market/product/214993" target="_blank" rel="noopener">View on MQL5 Market</a>
+            </div>
+        </div>
+    </div>
+
+    <h2 id="articles">Engineering Notes &amp; Guides</h2>
+    <div class="article-list">
+        <a class="article-item" href="https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html">
+            <div>
+                <span class="article-title">Why We Built a Zero-Upload Financial Reporting Engine for Excel</span>
+                <span class="article-desc">Deterministic Office.js layout, local-only processing, and offline RSA-2048 licensing without SaaS subscriptions.</span>
+            </div>
+            <span class="article-meta">DEC 2026</span>
+        </a>
+
+        <a class="article-item" href="https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html">
+            <div>
+                <span class="article-title">Parsing Dirty Excel Financials in JavaScript: Accounting Negatives, Currencies &amp; Total Rows</span>
+                <span class="article-desc">Handling bracketed negatives like ($1,200.00), currency prefixes, and stripping trailing summary rows to avoid double-counting.</span>
+            </div>
+            <span class="article-meta">DEC 2026</span>
+        </a>
+
+        <a class="article-item" href="https://xingducai.github.io/articles/stop-screenshotting-excel-tables.html">
+            <div>
+                <span class="article-title">Stop Taking Screenshots of Excel Tables: Export Standalone Offline HTML &amp; Board-Ready PDFs</span>
+                <span class="article-desc">Workflow comparison across screenshots, manual print-to-PDF, cloud BI, and ReportHub Finance's 3 institutional templates.</span>
+            </div>
+            <span class="article-meta">DEC 2026</span>
+        </a>
+    </div>
+</main>
+
+<footer>
+    <span>&copy; 2026 Xingdu Cai</span>
+    <div>
+        <a href="https://xingducai.github.io/reporthub-finance/privacy.html">Privacy</a>
+        <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a>
+    </div>
+</footer>
+</body>
+</html>
+

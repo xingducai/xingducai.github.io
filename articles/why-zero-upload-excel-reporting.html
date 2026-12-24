@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Why We Built a Zero-Upload Financial Reporting Engine for Excel — Xingdu Cai</title>
+<meta name="description" content="How ReportHub Finance delivers deterministic Office.js layout, pure SVG/CSS @page vector PDFs, and offline WebCrypto RSA-2048 licensing with 0 KB uploaded."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html"/>
+<style>
+:root{--navy:#0f172a;--brand:#1b365d;--slate:#1e293b;--text:#0f172a;--muted:#475569;--border:#cbd5e1;--bg:#f8fafc;--surface:#ffffff;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.7}
+header{background:var(--navy);color:#fff;border-bottom:1px solid var(--slate);padding:18px 24px}
+.nav{max-width:960px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.brand{font-weight:700;letter-spacing:.06em;color:#fff;text-decoration:none}
+.nav-links a{color:#e2e8f0;text-decoration:none;margin-left:22px}
+.nav-links a:hover{color:#fff;text-decoration:underline}
+main{max-width:860px;margin:34px auto;padding:0 20px}
+.paper{background:var(--surface);border:1px solid var(--border);padding:40px 44px}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.crumb a{color:var(--brand);text-decoration:none;font-weight:600}.crumb a:hover{text-decoration:underline}
+h1{margin:0 0 14px 0;font-size:31px;line-height:1.22;letter-spacing:-.02em;color:var(--navy)}
+.lead{margin:0 0 24px 0;font-size:17px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 30px 0}
+.kpi{background:var(--bg);border:1px solid var(--border);border-top:2.5px solid var(--brand);padding:12px 14px}
+.kpi-l{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.kpi-v{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--navy);margin-top:4px}
+h2{font-size:19px;color:var(--navy);margin:34px 0 14px 0;padding-bottom:8px;border-bottom:1px solid var(--navy);letter-spacing:.01em}
+h3{font-size:16px;color:var(--brand);margin:24px 0 8px 0}
+p{margin:0 0 16px 0;color:#1e293b}
+ul{margin:0 0 18px 0;padding-left:22px}li{margin-bottom:8px;color:#1e293b}
+code{font-family:var(--mono);font-size:13px;background:#f1f5f9;border:1px solid #e2e8f0;padding:1px 5px;color:#0f172a}
+.callout{background:var(--bg);border:1px solid var(--border);border-left:3.5px solid var(--brand);padding:14px 18px;margin:22px 0;font-size:15px}
+.callout strong{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--brand);margin-bottom:6px}
+.diag{border:1px solid var(--border);background:#fff;padding:18px;margin:22px 0}
+.diag-cap{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:center;margin-top:10px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13.5px}
+th{text-align:left;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);border-top:1.5px solid var(--navy);border-bottom:1px solid var(--navy);padding:10px 12px}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+pre{background:var(--navy);color:#e2e8f0;padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.6;margin:20px 0;border-left:3.5px solid #60a5fa}
+.kw{color:#93c5fd}.str{color:#cbd5e1}.cm{color:#64748b}
+.cta{background:var(--navy);color:#fff;padding:24px 28px;margin-top:34px;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.cta h3{margin:0 0 4px 0;color:#fff;font-size:18px}.cta p{margin:0;color:#94a3b8;font-size:13.5px}
+.cta-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-block;padding:9px 15px;font-size:13px;font-weight:600;text-decoration:none;border:1px solid #fff}
+.btn-w{background:#fff;color:var(--navy)}.btn-o{background:transparent;color:#fff;border-color:#64748b}
+.next-row{margin-top:24px;padding-top:18px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.next-row a{color:var(--brand);font-weight:600;text-decoration:none}.next-row a:hover{text-decoration:underline}
+footer{max-width:960px;margin:40px auto 32px auto;padding:20px 20px 0 20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between}
+footer a{color:var(--muted);text-decoration:none;margin-left:16px}footer a:hover{text-decoration:underline}
+@media(max-width:720px){.paper{padding:24px 20px}.kpis{grid-template-columns:1fr 1fr}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/">XINGDU CAI</a>
+  <div class="nav-links">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/#articles">Articles</a>
+    <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a>
+  </div>
+</div></header>
+
+<main><article class="paper">
+  <div class="crumb">
+    <a href="https://xingducai.github.io/#articles">&larr; Back to Engineering Notes</a>
+    <span>DEC 2026 &middot; ARCHITECTURE</span>
+  </div>
+  <h1>Why We Built a Zero-Upload Financial Reporting Engine for Excel</h1>
+  <p class="lead">How ReportHub Finance eliminates cloud compliance risk, AI numeric hallucinations, and blurry bitmap PDFs using pure TypeScript, Office.js, CSS <code>@page</code>, and WebCrypto RSA-2048.</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">Cloud Upload</div><div class="kpi-v">0 KB</div></div>
+    <div class="kpi"><div class="kpi-l">Runtime Deps</div><div class="kpi-v">0 Libs</div></div>
+    <div class="kpi"><div class="kpi-l">PDF Output</div><div class="kpi-v">@page A4</div></div>
+    <div class="kpi"><div class="kpi-l">License Auth</div><div class="kpi-v">RSA-2048</div></div>
+  </div>
+
+  <h2>1. The Hidden Flaws in Modern Excel Reporting Tools</h2>
+  <p>Turning a raw variance or budget spreadsheet into an executive-ready report usually forces teams into one of two bad compromises:</p>
+  <ul>
+    <li><strong>Cloud AI &amp; SaaS BI tools</strong> require uploading sensitive financial ledgers to third-party servers. Beyond compliance rejection, LLM summaries routinely misread accounting negatives or double-count trailing subtotal rows.</li>
+    <li><strong>Heavy SPA + Canvas-to-PDF stacks</strong> (React + ECharts + <code>html2canvas</code> + <code>jsPDF</code>) ship multi-megabyte bundles and produce rasterized bitmap PDFs—text cannot be selected, charts blur on zoom, and multi-page tables slice rows in half.</li>
+  </ul>
+
+  <div class="callout"><strong>Design Principles Behind ReportHub Finance</strong>
+    100% in-memory browser/WebView execution (zero network transmission), zero external runtime libraries (no React, no charting libraries, no JSZip), and vector-native HTML/PDF output.
+  </div>
+
+  <h2>2. Architecture: Dual-Input, Single Deterministic Pipeline</h2>
+  <div class="diag">
+    <svg viewBox="0 0 740 210" style="width:100%;height:auto;display:block;font-family:ui-monospace,monospace">
+      <rect x="10" y="16" width="205" height="54" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+      <text x="112" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Excel Host (Office.js)</text>
+      <text x="112" y="55" text-anchor="middle" font-size="9.5" fill="#475569">UsedRange intersect / 8s guard</text>
+
+      <rect x="10" y="136" width="205" height="54" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+      <text x="112" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Offline .xlsx / .csv</text>
+      <text x="112" y="175" text-anchor="middle" font-size="9.5" fill="#475569">DataView ZIP + DeflateStream</text>
+
+      <line x1="215" y1="43" x2="266" y2="95" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="215" y1="163" x2="266" y2="112" stroke="#94a3b8" stroke-width="1.5"/>
+
+      <rect x="266" y="68" width="204" height="72" fill="#0f172a"/>
+      <text x="368" y="92" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Deterministic Parser</text>
+      <text x="368" y="110" text-anchor="middle" font-size="9.5" fill="#cbd5e1">Metadata strip &middot; Total isolation</text>
+      <text x="368" y="126" text-anchor="middle" font-size="9.5" fill="#cbd5e1">($1,200) math &middot; validCount avg</text>
+
+      <line x1="470" y1="95" x2="520" y2="43" stroke="#1b365d" stroke-width="1.5"/>
+      <line x1="470" y1="112" x2="520" y2="163" stroke="#1b365d" stroke-width="1.5"/>
+
+      <rect x="520" y="16" width="210" height="54" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+      <text x="625" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Standalone Offline HTML</text>
+      <text x="625" y="55" text-anchor="middle" font-size="9.5" fill="#475569">Search / Sort / CSV / Dark-Light</text>
+
+      <rect x="520" y="136" width="210" height="54" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+      <text x="625" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Native @page Vector PDF</text>
+      <text x="625" y="175" text-anchor="middle" font-size="9.5" fill="#475569">A4 Landscape &middot; Page X of Y</text>
+    </svg>
+    <div class="diag-cap">Fig 1. Zero-upload execution pipeline shared across Excel Task Pane and standalone browser mode.</div>
+  </div>
+
+  <table>
+    <thead><tr><th>Layer</th><th>Conventional Stack</th><th>ReportHub Finance</th><th>Engineering Payoff</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Range Sync</strong></td><td>Naive <code>selection.values</code></td><td>2-phase metadata + <code>UsedRange</code> intersect</td><td>Survives <code>Ctrl+A</code> (1M rows) &amp; narrow-column <code>####</code></td></tr>
+      <tr><td><strong>.xlsx Reader</strong></td><td>SheetJS / JSZip (~300 KB+)</td><td><code>DataView</code> + native <code>DecompressionStream</code></td><td>Zero third-party ZIP or XML dependencies</td></tr>
+      <tr><td><strong>Visuals</strong></td><td>Canvas charting libs</td><td>Dual-scale SVG + Booktabs CSS</td><td>Infinite vector crispness offline and on paper</td></tr>
+      <tr><td><strong>PDF Engine</strong></td><td><code>html2canvas</code> bitmaps</td><td>Hidden <code>iframe</code> + CSS <code>@page</code></td><td>Selectable text, true <code>Page X of Y</code>, repeated headers</td></tr>
+      <tr><td><strong>Licensing</strong></td><td>Backend auth + SaaS seats</td><td>WebCrypto RSA-2048 SPKI verify</td><td>Zero server ops; instant offline PRO unlock</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Four Hard Engineering Lessons From Production</h2>
+
+  <h3>A. Surviving Ctrl+A and Excel #### Overflow</h3>
+  <p>In Office.js, pressing <code>Ctrl+A</code> or selecting an entire column asks Excel to serialize over a million cells—instantly stalling WebView2. Our reader inspects dimension metadata first, intersects oversized selections with <code>getUsedRangeOrNullObject(true)</code> under an 8-second timeout guard, and reads underlying numeric values alongside formatted strings so narrow-column <code>########</code> display overflows never corrupt KPIs.</p>
+
+  <h3>B. Native CSS @page Beats Canvas-to-PDF Every Time</h3>
+  <p>Modern Chromium print engines support exact A4 landscape margins, suppressed browser URL headers, and native page counters directly in CSS:</p>
+  <pre><span class="kw">@media</span> print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  <span class="kw">@page</span> {
+    size: A4 landscape;
+    margin: 12mm 14mm 14mm 14mm;
+    <span class="kw">@top-left</span> { content: <span class="str">''</span>; } <span class="kw">@top-center</span> { content: <span class="str">''</span>; } <span class="kw">@top-right</span> { content: <span class="str">''</span>; }
+    <span class="kw">@bottom-right</span> { content: <span class="str">"Generated by ReportHub Finance · Page "</span> counter(page) <span class="str">" of "</span> counter(pages); }
+  }
+  .rh-ph { break-after: avoid; }              <span class="cm">/* Keep section titles attached to thead */</span>
+  table.rh-tbl tfoot { display: table-row-group; } <span class="cm">/* Print TOTAL row once at ledger end */</span>
+  thead { display: table-header-group; }      <span class="cm">/* Repeat column headers across pages */</span>
+  tr { break-inside: avoid; }                 <span class="cm">/* Never slice a table row mid-line */</span>
+}</pre>
+
+  <h3>C. Clean PDF Filenames From Hidden Iframes</h3>
+  <p>When printing via a hidden <code>iframe</code>, Chromium reads the parent window's <code>document.title</code> for the default Save As filename—causing every export to overwrite <code>ReportHub.pdf</code>. Swapping <code>document.title</code> to a sanitized <code>ReportTitle_YYYYMMDD_HHmm</code> right before <code>window.print()</code> and restoring it on <code>afterprint</code> guarantees collision-free downloads.</p>
+
+  <h3>D. Zero-Backend Commercialization via WebCrypto RSA-2048</h3>
+  <p>Instead of running an auth server and charging recurring SaaS fees, PRO white-label licenses use compact <code>RH1.&lt;payload&gt;.&lt;sig&gt;</code> tokens signed offline with a 2048-bit RSA private key. The client embeds only the SPKI public key and verifies signatures via <code>window.crypto.subtle.verify</code>—unlocking offline company logo Data URI embedding, custom footers, and brand accent colors for a single $29 lifetime fee.</p>
+
+  <div class="cta">
+    <div>
+      <h3>Try ReportHub Finance Live in Your Browser</h3>
+      <p>Drop a local .xlsx / .csv or load built-in financial sample data—zero upload, zero signup.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/reporthub-finance/">Open Web Workspace &rarr;</a>
+      <a class="btn btn-o" href="https://xingdu.gumroad.com/l/reporthub-finance-pro" target="_blank" rel="noopener">PRO ($29 Once)</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/#articles">&larr; All Articles</a>
+    <a href="https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html">Next: Parsing Dirty Excel Financials in JS &rarr;</a>
+  </div>
+</article></main>
+
+<footer>
+  <span>&copy; 2026 Xingdu Cai</span>
+  <div>
+    <a href="https://xingducai.github.io/reporthub-finance/privacy.html">Privacy</a>
+    <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a>
+  </div>
+</footer>
+</body>
+</html>
