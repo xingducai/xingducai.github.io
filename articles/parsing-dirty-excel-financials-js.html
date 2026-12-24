@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Parsing Dirty Excel Financials in JavaScript — Xingdu Cai</title>
+<meta name="description" content="How to deterministically parse messy Excel exports in TypeScript: stripping metadata rows, isolating totals to prevent double-counting, and handling accounting negatives like ($1,200.00)."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Parsing Dirty Excel Financials in JavaScript"/>
+<meta property="og:url" content="https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html"/>
+<meta property="og:image" content="https://xingducai.github.io/reporthub-finance/assets/logo-filled.png"/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Parsing Dirty Excel Financials in JavaScript","datePublished":"2026-12-23","author":{"@type":"Person","name":"Xingdu Cai"},"mainEntityOfPage":"https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html"}</script>
+</head>
+<body>
+<header><div class="wrap"><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/"><span class="brand-sq">XC</span><span>XINGDU CAI</span></a>
+  <div class="nav-r">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/#articles">Articles</a>
+    <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a>
+    <a class="nav-cta" href="https://xingducai.github.io/reporthub-finance/">Open ReportHub &rarr;</a>
+  </div>
+</div></div></header>
+
+<section class="hero-band"><div class="wrap">
+  <div class="crumb"><a href="https://xingducai.github.io/#articles">&larr; Back to Engineering Notes</a><span>DEC 2026 &middot; DATA PARSING &middot; 5 MIN READ</span></div>
+  <h1>Parsing Dirty Excel Financials in JavaScript: Accounting Negatives, Currencies &amp; Total Rows</h1>
+  <p class="lead">Real spreadsheets rarely start cleanly at row 1. Here is the deterministic four-stage sanitizer powering ReportHub Finance—preventing double-counted totals, NaN traps, and blank-skewed averages.</p>
+</div></section>
+
+<main class="wrap"><div class="layout"><article>
+  <div class="toc-bar"><a href="#s1">1. Why Naive Parsers Fail</a><a href="#s2">2. Four-Stage Sanitizer</a><a href="#s3">3. Edge-Case Matrix</a><a href="#s4">4. Deterministic Numeric Parser</a></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">Negatives</div><div class="kpi-v">($1,200)</div></div>
+    <div class="kpi"><div class="kpi-l">Total Guard</div><div class="kpi-v">Isolated</div></div>
+    <div class="kpi"><div class="kpi-l">Mean Divisor</div><div class="kpi-v">validCount</div></div>
+    <div class="kpi"><div class="kpi-l">AI Guesswork</div><div class="kpi-v">0%</div></div>
+  </div>
+
+  <h2 id="s1">1. Why Naive Spreadsheet Parsers Break on Real Finance Sheets</h2>
+  <p>Most tutorials assume an Excel range has clean column headers in row 1 and pure numbers below. In real corporate finance, ERP exports, and accounting workbooks, that assumption fails immediately:</p>
+  <ul>
+    <li><strong>Leading metadata rows</strong>: Rows 1–3 often contain report titles, timestamps, or filter descriptions above the actual table header.</li>
+    <li><strong>Trailing or mid-table summary rows</strong>: A row labeled <code>Total</code> or <code>Subtotal</code> inflates totals by 2&times; and turns your top contributor bar chart into a giant "Total" bar.</li>
+    <li><strong>Accounting notation</strong>: Negative outflows arrive wrapped in parentheses like <code>($4,600.00)</code>, which JavaScript's <code>Number()</code> and <code>parseFloat()</code> evaluate to <code>NaN</code>.</li>
+    <li><strong>Blank cells vs zeros</strong>: Dividing column sums by <code>rows.length</code> instead of actual valid numeric count silently under-reports averages when rows are missing values.</li>
+  </ul>
+
+  <h2 id="s2">2. The Four-Stage Deterministic Sanitizer</h2>
+  <div class="diag">
+    <svg viewBox="0 0 860 120" style="width:100%;height:auto;display:block;font-family:ui-monospace,monospace">
+      <rect x="8" y="20" width="188" height="76" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+      <text x="102" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">1. Metadata Strip</text>
+      <text x="102" y="64" text-anchor="middle" font-size="9.5" fill="#475569">Detect true header row</text>
+      <text x="102" y="80" text-anchor="middle" font-size="9.5" fill="#475569">Fallback hdrIdx = -1</text>
+
+      <line x1="196" y1="58" x2="226" y2="58" stroke="#1b365d" stroke-width="1.5"/>
+
+      <rect x="226" y="20" width="188" height="76" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+      <text x="320" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">2. Empty Col Trim</text>
+      <text x="320" y="64" text-anchor="middle" font-size="9.5" fill="#475569">Drop blank spacer cols</text>
+      <text x="320" y="80" text-anchor="middle" font-size="9.5" fill="#475569">Keep dense schema</text>
+
+      <line x1="414" y1="58" x2="444" y2="58" stroke="#1b365d" stroke-width="1.5"/>
+
+      <rect x="444" y="20" width="188" height="76" fill="#0f172a"/>
+      <text x="538" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">3. Total Isolation</text>
+      <text x="538" y="64" text-anchor="middle" font-size="9.5" fill="#cbd5e1">Scan full row isTotRow</text>
+      <text x="538" y="80" text-anchor="middle" font-size="9.5" fill="#cbd5e1">Separate summaryRows</text>
+
+      <line x1="632" y1="58" x2="662" y2="58" stroke="#1b365d" stroke-width="1.5"/>
+
+      <rect x="662" y="20" width="188" height="76" fill="#fff" stroke="#1b365d" stroke-width="1.5"/>
+      <text x="756" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#1b365d">4. Typed Profiling</text>
+      <text x="756" y="64" text-anchor="middle" font-size="9.5" fill="#475569">($1,200) -&gt; -1200</text>
+      <text x="756" y="80" text-anchor="middle" font-size="9.5" fill="#475569">avg = total / validCount</text>
+    </svg>
+    <div class="diag-cap">Fig 1. Deterministic table sanitization pipeline before template rendering.</div>
+  </div>
+
+  <h2 id="s3">3. Edge-Case Handling Matrix</h2>
+  <table>
+    <thead><tr><th>Dirty Input Pattern</th><th>Naive JS Outcome</th><th>ReportHub Finance Behavior</th></tr></thead>
+    <tbody>
+      <tr><td><code>($4,600.50)</code></td><td><code>NaN</code></td><td>Parsed as <code>-4600.5</code> with currency symbol <code>$</code> preserved</td></tr>
+      <tr><td><code>18.40%</code> or <code>0.184</code></td><td>Mixed raw scales</td><td>Normalized and flagged <code>isPercent</code>; table footer prints <code>avg</code> instead of invalid sum</td></tr>
+      <tr><td>Row 1: <code>FY2026 Q4 Report</code></td><td>Becomes column header #1</td><td>Stripped as leading metadata; logged as an auditable notice in report header</td></tr>
+      <tr><td><code>Total | $2,300,000</code></td><td>Doubles KPIs &amp; dominates charts</td><td>Isolated into <code>summaryRows</code>; totals recomputed strictly from detail rows</td></tr>
+      <tr><td>Narrow-col <code>########</code></td><td>Corrupts parsed numbers</td><td>Excel reader pulls underlying raw numeric values alongside display text</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="s4">4. Clean Accounting Number Parser (ES2015 Strict)</h2>
+  <pre><span class="kw">export function</span> parseNumericCell(raw: string): { value: number | null; currency: string; isPercent: boolean } {
+  <span class="kw">let</span> s = (raw || <span class="str">""</span>).trim();
+  <span class="kw">if</span> (!s || s === <span class="str">"-"</span> || s === <span class="str">"—"</span> || s === <span class="str">"N/A"</span>) <span class="kw">return</span> { value: <span class="kw">null</span>, currency: <span class="str">""</span>, isPercent: <span class="kw">false</span> };
+  <span class="kw">const</span> isParenNeg = /^\(.*\)$/.test(s);
+  <span class="kw">if</span> (isParenNeg) s = s.slice(1, -1).trim();
+  <span class="kw">const</span> isPercent = s.indexOf(<span class="str">"%"</span>) !== -1;
+  <span class="kw">const</span> curMatch = s.match(/[$€£¥]/);
+  <span class="kw">const</span> currency = curMatch ? curMatch[0] : <span class="str">""</span>;
+  <span class="kw">const</span> cleaned = s.replace(/[$€£¥%,\s]/g, <span class="str">""</span>);
+  <span class="kw">const</span> n = Number(cleaned);
+  <span class="kw">if</span> (!isFinite(n) || cleaned === <span class="str">""</span>) <span class="kw">return</span> { value: <span class="kw">null</span>, currency, isPercent };
+  <span class="kw">return</span> { value: isParenNeg ? -Math.abs(n) : n, currency, isPercent };
+}</pre>
+
+  <div class="callout"><strong>Zero-Silent-Error Auditing</strong>
+    Whenever ReportHub strips leading metadata or separates summary rows, it surfaces deterministic callout notes right under the report header so reviewers always see exactly what was transformed.
+  </div>
+
+  <div class="cta">
+    <div>
+      <h3>Test It With Your Messiest Spreadsheet</h3>
+      <p>Drop any .xlsx or .csv into ReportHub Finance—processed 100% locally in your browser.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/reporthub-finance/">Open Web Workspace &rarr;</a>
+      <a class="btn btn-o" href="https://xingdu.gumroad.com/l/reporthub-finance-pro" target="_blank" rel="noopener">PRO ($29 Once)</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html">&larr; Prev: Why Zero-Upload Excel Reporting</a>
+    <a href="https://xingducai.github.io/articles/stop-screenshotting-excel-tables.html">Next: Stop Screenshotting Excel Tables &rarr;</a>
+  </div>
+</article></div></main>
+
+<footer><div class="wrap"><div class="ft">
+  <span>&copy; 2026 Xingdu Cai &middot; Independent Software Publisher</span>
+  <div>
+    <a href="https://xingducai.github.io/reporthub-finance/privacy.html">Privacy</a>
+    <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a>
+    <a href="mailto:g19866997794@gmail.com">Contact</a>
+  </div>
+</div></div></footer>
+</body>
+</html>

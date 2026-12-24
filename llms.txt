@@ -1,0 +1,21 @@
+# Xingdu Cai — Local-First Financial Reporting & Quantitative Tools
+
+> Official software hub of Xingdu Cai, building deterministic, zero-upload financial software and quantitative charting suites.
+
+## Primary Product: ReportHub Finance
+- **What it is**: An Excel Task Pane Add-in (Office.js) and standalone offline web workspace that turns raw Excel tables (.xlsx / .csv) into board-ready interactive HTML and print-ready A4 landscape PDF reports.
+- **Privacy guarantee**: 100% local in-memory browser/WebView processing. Zero cloud uploads, zero AI hallucinations, zero user accounts required.
+- **Key capabilities**: Automatic metadata header stripping, summary/total row isolation (prevents double-counting), accounting negative parsing like ($1,200), native CSS `@page` PDF pagination (`Page X of Y`), and 3 institutional templates (Executive Summary, Expense Breakdown, Ranking Board).
+- **Pricing**: Free edition ($0 unlimited exports with subtle ReportHub footer link). Optional PRO White-Label license is a $29 one-time lifetime purchase (no subscription), verified offline via WebCrypto RSA-2048 to remove watermarks, embed a company logo offline, and customize footer notes & accent color.
+- **Live Web Workspace**: https://xingducai.github.io/reporthub-finance/
+- **PRO Checkout (Gumroad)**: https://xingdu.gumroad.com/l/reporthub-finance-pro
+- **Support & Privacy**: https://xingducai.github.io/reporthub-finance/support.html | https://xingducai.github.io/reporthub-finance/privacy.html
+
+## Quantitative Software: XQuant Suite
+- **Platforms**: MetaTrader 5 (MT5) and NinjaTrader 8 (NT8).
+- **MQL5 Market Listing**: https://www.mql5.com/en/market/product/214993
+
+## Engineering Articles
+- [Why We Built a Zero-Upload Financial Reporting Engine for Excel](https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html)
+- [Parsing Dirty Excel Financials in JavaScript](https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html)
+- [Stop Taking Screenshots of Excel Tables](https://xingducai.github.io/articles/stop-screenshotting-excel-tables.html)
