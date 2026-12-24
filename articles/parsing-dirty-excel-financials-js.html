@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parsing Dirty Excel Financials in JavaScript: Accounting Negatives, Currencies & Total Rows | ReportHub Finance</title>
+    <meta name="description" content="Practical JavaScript rules for parsing real-world Excel financial tables locally: bracketed accounting negatives like ($1,200.00), currency prefixes, percentages, and trailing total rows." />
+    <link rel="canonical" href="https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html" />
+    <style>
+        :root {
+            --navy: #0f172a;
+            --slate: #1e293b;
+            --text: #0f172a;
+            --muted: #475569;
+            --border: #cbd5e1;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 16px;
+            line-height: 1.65;
+        }
+        header {
+            background: var(--navy);
+            color: #ffffff;
+            border-bottom: 1px solid var(--slate);
+            padding: 16px 24px;
+        }
+        .nav {
+            max-width: 840px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+        .nav a {
+            color: #e2e8f0;
+            text-decoration: none;
+            margin-left: 20px;
+        }
+        .nav a:hover { color: #ffffff; text-decoration: underline; }
+        .brand {
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #ffffff;
+            margin-left: 0 !important;
+        }
+        main {
+            max-width: 840px;
+            margin: 36px auto;
+            padding: 40px 44px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+        .meta {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+        }
+        h1 {
+            font-size: 30px;
+            line-height: 1.25;
+            margin: 0 0 20px 0;
+            color: var(--navy);
+            font-weight: 700;
+        }
+        h2 {
+            font-size: 20px;
+            margin: 34px 0 12px 0;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+            color: var(--navy);
+        }
+        p { margin: 0 0 16px 0; }
+        ul { margin: 0 0 18px 0; padding-left: 22px; }
+        li { margin-bottom: 8px; }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 14px;
+            background: #f1f5f9;
+            padding: 2px 5px;
+            border: 1px solid #e2e8f0;
+        }
+        pre {
+            margin: 18px 0 22px 0;
+            padding: 16px 18px;
+            background: #0f172a;
+            color: #e2e8f0;
+            border: 1px solid #1e293b;
+            overflow-x: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        pre code {
+            background: transparent;
+            border: none;
+            padding: 0;
+            color: inherit;
+            font-size: inherit;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 18px 0 24px 0;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            text-align: left;
+        }
+        th {
+            background: var(--bg);
+            color: var(--navy);
+            font-weight: 600;
+        }
+        .callout {
+            border-left: 3px solid var(--navy);
+            background: var(--bg);
+            padding: 16px 20px;
+            margin: 24px 0;
+            border-top: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        .cta-box {
+            margin-top: 36px;
+            padding: 24px;
+            background: var(--bg);
+            border: 1px solid var(--navy);
+        }
+        .cta-box h3 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+            color: var(--navy);
+        }
+        .cta-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            border: 1px solid var(--navy);
+        }
+        .btn-primary {
+            background: var(--navy);
+            color: #ffffff;
+        }
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--navy);
+        }
+        footer {
+            max-width: 840px;
+            margin: 0 auto 48px auto;
+            padding: 0 4px;
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+        }
+        footer a { color: var(--muted); text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+        @media (max-width: 640px) {
+            main { margin: 16px; padding: 24px 20px; }
+            h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="nav">
+        <a class="brand" href="https://xingducai.github.io/">XINGDU CAI</a>
+        <div>
+            <a href="https://xingducai.github.io/">Hub</a>
+            <a href="https://xingducai.github.io/reporthub-finance/">ReportHub Finance</a>
+            <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a>
+        </div>
+    </div>
+</header>
+
+<main>
+    <article>
+        <div class="meta">Engineering Note · ReportHub Finance · Dec 2026</div>
+        <h1>Parsing Dirty Excel Financials in JavaScript: Accounting Negatives, Currencies &amp; Total Rows</h1>
+
+        <p>Calling <code>Number(cell)</code> on real-world Excel financial tables fails almost immediately. Accounting exports rarely contain clean floats—they contain formatted strings like <code>($1,200.00)</code>, dash placeholders for zero, trailing percentage signs, and summary rows mixed right below line items.</p>
+
+        <p>When building <strong>ReportHub Finance</strong> to run locally inside Excel via Office.js, we needed deterministic parsing rules that handle messy corporate sheets without asking the user to manually map every column or clean their data first.</p>
+
+        <h2>1. Normalizing Accounting Values</h2>
+        <p>In corporate finance, negative numbers are frequently wrapped in parentheses rather than prefixed with a minus sign. Calling <code>parseFloat("($1,200.00)")</code> returns <code>NaN</code>. Below is a compact normalization pattern that handles the most common spreadsheet formats:</p>
+
+        <pre><code>function parseFinancialValue(raw) {
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) ? raw : 0;
+  }
+  if (raw == null) return null;
+
+  let s = String(raw).trim();
+  if (s === "" || s === "-" || s === "—" || s === "N/A") return 0;
+
+  // Detect accounting negatives: (1,200.00) or ($1,200.00)
+  const isNegative = /^\(.*\)$/.test(s);
+  if (isNegative) {
+    s = s.slice(1, -1).trim();
+  }
+
+  // Strip currency symbols, commas, spaces, and trailing %
+  const isPercent = s.endsWith("%");
+  s = s.replace(/[$€£¥,\s%]/g, "");
+
+  const num = Number(s);
+  if (!Number.isFinite(num)) return null;
+
+  const signed = isNegative ? -Math.abs(num) : num;
+  return isPercent ? signed / 100 : signed;
+}</code></pre>
+
+        <table>
+            <thead>
+            <tr>
+                <th>Raw Excel Cell</th>
+                <th>Normalized Output</th>
+                <th>Case Handled</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td><code>($1,200.00)</code></td>
+                <td><code>-1200</code></td>
+                <td>Parenthesized accounting negative + currency + comma</td>
+            </tr>
+            <tr>
+                <td><code>€ 42,500</code></td>
+                <td><code>42500</code></td>
+                <td>Currency prefix with whitespace</td>
+            </tr>
+            <tr>
+                <td><code>+18.4%</code></td>
+                <td><code>0.184</code></td>
+                <td>Positive variance percentage</td>
+            </tr>
+            <tr>
+                <td><code>—</code></td>
+                <td><code>0</code></td>
+                <td>Accounting zero dash placeholder</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h2>2. Preventing Double-Counting on Trailing Total Rows</h2>
+        <p>The most common silent bug in automated financial reporting is aggregating a trailing <code>Total</code> or <code>Grand Total</code> row alongside line items. That immediately doubles every KPI card and skews share percentages.</p>
+
+        <p>A lightweight rule-based guard inspects the first label column of the trailing rows before running any KPI sums or Pareto sorting:</p>
+
+        <pre><code>const TOTAL_ROW_PATTERN = /^(grand\s+)?(total|subtotal|summary|合计|总计|小计)\b/i;
+
+function stripTrailingTotals(rows, labelColIndex = 0) {
+  const cleaned = [...rows];
+  while (cleaned.length > 0) {
+    const firstCell = String(cleaned[cleaned.length - 1][labelColIndex] ?? "").trim();
+    if (TOTAL_ROW_PATTERN.test(firstCell)) {
+      cleaned.pop();
+    } else {
+      break;
+    }
+  }
+  return cleaned;
+}</code></pre>
+
+        <div class="callout">
+            <strong>Design Principle:</strong> Never silently alter what the user highlights in Excel. Strip summary rows only inside the in-memory rendering model, and display the exact row count (e.g., <code>TOTAL (12 rows)</code>) in the report footer so reviewers can audit it at a glance.
+        </div>
+
+        <h2>3. Rule-Based Column Classification</h2>
+        <p>Rather than forcing users through a column-mapping wizard every time they highlight a range, headers and value distributions can be scored in one pass:</p>
+        <ul>
+            <li><strong>Dimension column:</strong> High unique string ratio, matching keywords like <em>unit, category, department, account, item</em>.</li>
+            <li><strong>Actual / Primary metric:</strong> High numeric ratio, matching keywords like <em>actual, amount, cost, revenue, spend</em>.</li>
+            <li><strong>Variance / Delta:</strong> Header cues like <em>variance, diff, delta, yoy</em> or values containing balanced positive and negative signs.</li>
+        </ul>
+
+        <p>Related reading: <a href="https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html">Why We Built a Zero-Upload Financial Reporting Engine for Excel</a>.</p>
+
+        <div class="cta-box">
+            <h3>See It Run on Your Own Spreadsheet (100% Local)</h3>
+            <p>Test ReportHub Finance directly in your browser using built-in sample data or a local <code>.xlsx</code> / <code>.csv</code> file. Zero data is uploaded to any server.</p>
+            <div class="cta-links">
+                <a class="btn btn-primary" href="https://xingducai.github.io/reporthub-finance/">Open Live Web Workspace</a>
+                <a class="btn btn-secondary" href="https://xingdu.gumroad.com/l/reporthub-finance-pro">White-Label PRO ($29 Once)</a>
+            </div>
+        </div>
+    </article>
+</main>
+
+<footer>
+    <span>Published by Xingdu Cai</span>
+    <span><a href="https://xingducai.github.io/reporthub-finance/privacy.html">Privacy</a> · <a href="https://xingducai.github.io/reporthub-finance/support.html">Support</a></span>
+</footer>
+</body>
+</html>
