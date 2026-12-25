@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Building a 100% Client-Side Exam Scanner in Pure TypeScript ImageData — Xingdu Cai</title>
+<meta name="description" content="How ReportHub Print rectifies skewed worksheet photos, bleaches lamp shadows with O(1) integral images, and removes red/blue/green grading pen marks without OpenCV or server uploads."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/browser-canvas-exam-scanner-homography-bleach.html"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Pure ImageData Exam Scanner: Homography, Shadow Bleaching &amp; Ink Removal"/>
+<meta property="og:url" content="https://xingducai.github.io/articles/browser-canvas-exam-scanner-homography-bleach.html"/>
+<meta property="og:image" content="https://xingducai.github.io/reporthub-print/assets/logo-600.png"/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Building a 100% Client-Side Exam Scanner: Pure ImageData Homography, Integral-Image Bleaching & Color Ink Removal","datePublished":"2026-12-25","author":{"@type":"Person","name":"Xingdu Cai"},"mainEntityOfPage":"https://xingducai.github.io/articles/browser-canvas-exam-scanner-homography-bleach.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How can you remove shadows from worksheet photos in the browser without OpenCV?","acceptedAnswer":{"@type":"Answer","text":"Use a 2D summed-area table (integral image) over luminance values to compute local neighborhood means in O(1) time per pixel, then normalize each pixel against its local background brightness to whiten uneven desk shadows."}},{"@type":"Question","name":"How does ReportHub Print erase red or blue grading marks while keeping printed text?","acceptedAnswer":{"@type":"Answer","text":"Black printed ink is achromatic (low max-min RGB chroma), whereas red, blue, and green pen marks exhibit high channel spread. Pixels exceeding the chroma threshold near bright paper luminance are bleached cleanly to paper white."}}]}</script>
+<meta name="rh:series" content="ReportHub Print"/>
+<meta name="rh:tag" content="Computer Vision · 5 min read"/>
+<meta name="rh:date" content="2026-12-25"/>
+</head>
+<body>
+<header><div class="wrap"><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/"><span class="brand-sq">XC</span><span>XINGDU CAI</span></a>
+  <div class="nav-r">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/#articles">Articles</a>
+    <a class="nav-cta" href="https://xingducai.github.io/reporthub-print/">Open RH Print &rarr;</a>
+  </div>
+</div></div></header>
+
+<section class="hero-band"><div class="wrap">
+  <div class="crumb"><a href="https://xingducai.github.io/#articles">&larr; Back to Engineering Notes</a><span>DEC 2026 &middot; COMPUTER VISION &middot; 5 MIN READ</span></div>
+  <h1>Building a 100% Client-Side Exam Scanner: Pure ImageData Homography, Integral-Image Bleaching &amp; Color Ink Removal</h1>
+  <p class="lead">Shipping a 12 MB WASM OpenCV build for mobile scanning ruins PWA load times. Here is how ReportHub Print flattens perspective, erases desk shadows, and strips red/blue grading pen marks using pure TypeScript pixel loops.</p>
+</div></section>
+
+<main class="wrap"><div class="layout"><article>
+  <div class="toc-bar"><a href="#c1">1. Zero-WASM Pixel Pipeline</a><a href="#c2">2. 3x3 Homography Warp</a><a href="#c3">3. O(1) Integral Shadow Bleach</a><a href="#c4">4. Color-Only Ink Removal</a></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">CV Dependency</div><div class="kpi-v">0 KB WASM</div></div>
+    <div class="kpi"><div class="kpi-l">Perspective</div><div class="kpi-v">3&times;3 Matrix</div></div>
+    <div class="kpi"><div class="kpi-l">Shadow Filter</div><div class="kpi-v">O(1) Integral</div></div>
+    <div class="kpi"><div class="kpi-l">Privacy</div><div class="kpi-v">On-Device RAM</div></div>
+  </div>
+
+  <h2 id="c1">1. Why Pure ImageData Beats Heavy Cloud or WASM Scanners</h2>
+  <p>Parents and teachers scanning marked test papers care about two constraints: instant startup on mobile networks and zero photo uploads of student work. Operating directly on <code>Uint8ClampedArray</code> buffers from an HTML5 Canvas avoids multi-megabyte downloads while giving deterministic control over paper edges, shadow curves, and ink thresholds.</p>
+
+  <h2 id="c2">2. Center-Connected Paper Detection &amp; 3&times;3 Homography</h2>
+  <p>Instead of fragile global Canny edge chains that break on cluttered wooden desks, ReportHub Print samples the center region to estimate paper luminance, grows the connected bright component, and fits four corner vertices. Solving an 8-DOF linear system produces the inverse 3&times;3 Homography matrix so every destination A4/Letter pixel samples the source photo with bilinear interpolation.</p>
+
+  <h2 id="c3">3. O(1) Integral-Image Shadow Bleaching</h2>
+  <p>Global thresholding destroys half the page when a desk lamp casts a diagonal shadow. A 2D summed-area table (<code>Int32Array</code>) computes the local mean luminance inside an adaptive window in constant time per pixel, lifting uneven gray paper to crisp white without blurring small subscripts.</p>
+  <pre><span class="kw">const</span> lum = (r * 77 + g * 150 + b * 29) &gt;&gt; 8;
+<span class="cm">// Box mean via 4 integral table lookups in O(1)</span>
+<span class="kw">const</span> localMean = (S[br] - S[bl] - S[tr] + S[tl]) / area;
+<span class="kw">const</span> ratio = localMean &gt; 8 ? (lum / localMean) : 1.0;
+<span class="kw">const</span> bleached = ratio &lt; threshold ? Math.max(0, lum * contrastGain) : 255;</pre>
+
+  <h2 id="c4">4. Selective Red / Blue / Green Pen Cleanup</h2>
+  <p>To let students retake an already-graded exam paper cleanly, ReportHub Print separates achromatic printed toner from colored ballpoint/gel pen ink by measuring RGB channel spread (<code>max(R,G,B) - min(R,G,B)</code>):</p>
+  <table>
+    <thead><tr><th>Ink Type</th><th>RGB Spread (Chroma)</th><th>Action When Cleanup Enabled</th></tr></thead>
+    <tbody>
+      <tr><td>Black Printed Text &amp; Diagrams</td><td>Near zero (<code>R &approx; G &approx; B</code>)</td><td>Preserved &amp; darkened for crisp laser printing</td></tr>
+      <tr><td>Red / Blue / Green Grading Marks</td><td>High channel spread</td><td>Replaced with local bleached paper white</td></tr>
+      <tr><td>Manual Whiteout Regions</td><td>User bounding boxes</td><td>Masked directly to <code>#ffffff</code> before layout</td></tr>
+    </tbody>
+  </table>
+
+  <div class="cta">
+    <div>
+      <h3>Scan &amp; Bleach a Worksheet Photo Right Now</h3>
+      <p>Use A4 or US Letter guided camera capture with zero cloud uploads—free forever.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/reporthub-print/">Launch RH Print Scanner &rarr;</a>
+      <a class="btn btn-o" href="https://xingducai.github.io/">All Tools</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/articles/printing-ai-math-latex-cleanly-offline.html">&larr; Prev: Inline MathJax SVG Printing</a>
+    <a href="https://xingducai.github.io/articles/hand-rolled-pdf-writer-zero-backend-pwa.html">Next: Zero-Dependency PDF 1.4 Writer &rarr;</a>
+  </div>
+</article></div></main>
+
+<footer><div class="wrap"><div class="ft">
+  <span>&copy; 2026 Xingdu Cai &middot; Independent Software Publisher</span>
+  <div>
+    <a href="https://xingducai.github.io/reporthub-print/">ReportHub Print</a>
+    <a href="https://xingducai.github.io/">Product Directory</a>
+    <a href="mailto:g19866997794@gmail.com">Contact</a>
+  </div>
+</div></div></footer>
+</body>
+</html>

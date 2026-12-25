@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Why Browser Printing Breaks AI Math Formulas &amp; How Inline MathJax SVG Fixes It — Xingdu Cai</title>
+<meta name="description" content="Engineering deep-dive on printing ChatGPT, DeepSeek, and Gemini Markdown + LaTeX cleanly onto A4 and US Letter sheets using MathJax v3 fontCache:none inline SVG and a 3-stage protection pipeline."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/printing-ai-math-latex-cleanly-offline.html"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Printing AI Math &amp; LaTeX Cleanly Offline with Inline MathJax SVG"/>
+<meta property="og:url" content="https://xingducai.github.io/articles/printing-ai-math-latex-cleanly-offline.html"/>
+<meta property="og:image" content="https://xingducai.github.io/reporthub-print/assets/logo-600.png"/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Why Browser Printing Breaks AI Math Formulas & How Inline MathJax SVG Fixes It","datePublished":"2026-12-26","author":{"@type":"Person","name":"Xingdu Cai"},"mainEntityOfPage":"https://xingducai.github.io/articles/printing-ai-math-latex-cleanly-offline.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why do MathJax formulas disappear when printing or rasterizing split HTML pages?","acceptedAnswer":{"@type":"Answer","text":"By default MathJax v3 caches shared SVG glyph paths in a single global defs element. When pages are isolated, hidden, or rasterized independently by html2canvas, missing global defs cause blank symbols. Setting fontCache to none forces self-contained inline SVG paths inside every formula."}},{"@type":"Question","name":"How do you stop Markdown parsers from corrupting LaTeX underscores and backslashes?","acceptedAnswer":{"@type":"Answer","text":"Protect fenced code blocks and all math delimiters ($...$, $$...$$, \\(...\\), \\[...\\]) with deterministic placeholder tokens before running marked, then sanitize the DOM and restore synchronous MathJax SVG output afterward."}}]}</script>
+<meta name="rh:series" content="ReportHub Print"/>
+<meta name="rh:tag" content="TeX &amp; Typography · 6 min read"/>
+<meta name="rh:date" content="2026-12-26"/>
+</head>
+<body>
+<header><div class="wrap"><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/"><span class="brand-sq">XC</span><span>XINGDU CAI</span></a>
+  <div class="nav-r">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/#articles">Articles</a>
+    <a class="nav-cta" href="https://xingducai.github.io/reporthub-print/">Open RH Print &rarr;</a>
+  </div>
+</div></div></header>
+
+<section class="hero-band"><div class="wrap">
+  <div class="crumb"><a href="https://xingducai.github.io/#articles">&larr; Back to Engineering Notes</a><span>DEC 2026 &middot; TEX &amp; TYPOGRAPHY &middot; 6 MIN READ</span></div>
+  <h1>Why Browser Printing Breaks AI Math &amp; LaTeX — And How Inline MathJax SVG Solves It Offline</h1>
+  <p class="lead">Copying worksheets or STEM study notes from ChatGPT, DeepSeek, or Gemini into Word or hitting Ctrl+P produces gray backgrounds, broken subscripts, and split equations. Here is the zero-backend pipeline behind ReportHub Print.</p>
+</div></section>
+
+<main class="wrap"><div class="layout"><article>
+  <div class="toc-bar"><a href="#p1">1. Three Failure Modes</a><a href="#p2">2. Three-Stage TeX Pipeline</a><a href="#p3">3. Why fontCache: none Matters</a><a href="#p4">4. Paper &amp; Option Grid Rules</a></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">TeX Engine</div><div class="kpi-v">MathJax 3.2.1</div></div>
+    <div class="kpi"><div class="kpi-l">SVG Mode</div><div class="kpi-v">fontCache:none</div></div>
+    <div class="kpi"><div class="kpi-l">Paper Spec</div><div class="kpi-v">A4 / Letter</div></div>
+    <div class="kpi"><div class="kpi-l">Server Cost</div><div class="kpi-v">0 Bytes</div></div>
+  </div>
+
+  <h2 id="p1">1. Why Pasting AI Output Into Word or Printing Directly Fails</h2>
+  <p>Teachers and parents routinely ask LLMs to generate algebra quizzes, physics derivations, or bilingual reading handouts. Printing directly from the chat web UI fails in three predictable ways:</p>
+  <ul>
+    <li><strong>Markdown vs. LaTeX collisions</strong>: Running a standard CommonMark parser over raw TeX turns <code>a_1 + b_2</code> into <code>a&lt;em&gt;1 + b&lt;/em&gt;2</code> and strips double backslashes inside matrices.</li>
+    <li><strong>Global SVG glyph dependencies</strong>: Standard MathJax SVG builds share glyph definitions via <code>&lt;use xlink:href="#MJX-..."&gt;</code> referencing a hidden global <code>&lt;defs&gt;</code> block. Exporting a standalone sheet or rasterizing one page via <code>html2canvas</code> breaks every symbol when that global node is out of scope.</li>
+    <li><strong>Wasted vertical paper</strong>: AI chat streams stack multiple-choice options A, B, C, D vertically and lack clean page breaks or 2-column landscape exam sheets.</li>
+  </ul>
+
+  <h2 id="p2">2. The Three-Stage Protection &amp; Enhancement Pipeline</h2>
+  <div class="diag">
+    <svg viewBox="0 0 860 118" style="width:100%;height:auto;display:block;font-family:ui-monospace,monospace">
+      <rect x="8" y="20" width="250" height="74" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+      <text x="133" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">1. Token Shield</text>
+      <text x="133" y="62" text-anchor="middle" font-size="9.5" fill="#475569">Freeze ```code``` &amp; $, $$, \(, \[</text>
+      <text x="133" y="78" text-anchor="middle" font-size="9.5" fill="#475569">Split by === or sections</text>
+      <line x1="258" y1="57" x2="298" y2="57" stroke="#1b365d" stroke-width="1.5"/>
+      <rect x="298" y="20" width="256" height="74" fill="#0f172a"/>
+      <text x="426" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">2. Marked + DOM Polish</text>
+      <text x="426" y="62" text-anchor="middle" font-size="9.5" fill="#cbd5e1">XSS sanitize &amp; Booktabs tables</text>
+      <text x="426" y="78" text-anchor="middle" font-size="9.5" fill="#cbd5e1">Auto A/B/C/D .ep-opt-grid</text>
+      <line x1="554" y1="57" x2="594" y2="57" stroke="#1b365d" stroke-width="1.5"/>
+      <rect x="594" y="20" width="258" height="74" fill="#fff" stroke="#1b365d" stroke-width="1.5"/>
+      <text x="723" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#1b365d">3. Sync MathJax SVG</text>
+      <text x="723" y="62" text-anchor="middle" font-size="9.5" fill="#475569">Cached TeX -&gt; self-contained SVG</text>
+      <text x="723" y="78" text-anchor="middle" font-size="9.5" fill="#475569">fontCache: "none" (zero defs)</text>
+    </svg>
+    <div class="diag-cap">Fig 1. Deterministic Markdown-to-Print pipeline in ReportHub Print.</div>
+  </div>
+
+  <h2 id="p3">3. Why <code>fontCache: "none"</code> Is Essential for Offline Print &amp; PDF</h2>
+  <p>In <code>mathjax-full</code>, configuring the SVG output jax with <code>fontCache: "none"</code> embeds raw <code>&lt;path d="..."&gt;</code> geometry inside each rendered formula rather than emitting cross-document <code>&lt;use&gt;</code> references. Paired with Webpack <code>DefinePlugin</code> injecting <code>PACKAGE_VERSION</code> (bypassing MathJax's dynamic <code>eval('require')</code>), the entire TeX compiler bundles cleanly into a static PWA that runs offline on phones and desktops.</p>
+  <pre><span class="kw">const</span> svg = <span class="kw">new</span> SVG({ fontCache: <span class="str">"none"</span> });
+<span class="kw">const</span> htmlDoc = mathjax.document(<span class="str">""</span>, { InputJax: tex, OutputJax: svg });
+<span class="kw">export function</span> renderTexToSvg(expr: string, display: boolean): string {
+  <span class="kw">const</span> key = (display ? <span class="str">"D:"</span> : <span class="str">"I:"</span>) + expr;
+  <span class="kw">if</span> (cache.has(key)) <span class="kw">return</span> cache.get(key)!;
+  <span class="kw">const</span> node = htmlDoc.convert(expr, { display });
+  <span class="kw">const</span> out = adaptor.outerHTML(node);
+  cache.set(key, out);
+  <span class="kw">return</span> out;
+}</pre>
+
+  <h2 id="p4">4. Teaching-Specific Print Rules</h2>
+  <table>
+    <thead><tr><th>Layout Element</th><th>Raw Chat Output</th><th>ReportHub Print Normalization</th></tr></thead>
+    <tbody>
+      <tr><td>Multiple-Choice Options</td><td>Bulleted vertical stack</td><td>Strips bullets; switches short A–D choices to horizontal 4-col <code>.ep-opt-grid</code></td></tr>
+      <tr><td>Tables</td><td>Unstyled Markdown grid</td><td>Academic three-line Booktabs rules (<code>.ep-tbl</code>) with <code>break-inside: avoid</code></td></tr>
+      <tr><td>Paper Standards</td><td>Screen-width fluid div</td><td>Exact CSS <code>@page</code> for A4 (210&times;297mm) &amp; US Letter (8.5&times;11in), 1-col or 2-col landscape</td></tr>
+    </tbody>
+  </table>
+
+  <div class="cta">
+    <div>
+      <h3>Format Your Next AI Worksheet in 3 Seconds</h3>
+      <p>Paste Markdown + LaTeX into ReportHub Print—100% offline PWA, free forever with optional $9.9 white-label PRO.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/reporthub-print/">Launch ReportHub Print &rarr;</a>
+      <a class="btn btn-o" href="https://xingducai.github.io/">All Tools</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/#articles">&larr; All Engineering Notes</a>
+    <a href="https://xingducai.github.io/articles/browser-canvas-exam-scanner-homography-bleach.html">Next: Pure ImageData Exam Scanner &rarr;</a>
+  </div>
+</article></div></main>
+
+<footer><div class="wrap"><div class="ft">
+  <span>&copy; 2026 Xingdu Cai &middot; Independent Software Publisher</span>
+  <div>
+    <a href="https://xingducai.github.io/reporthub-print/">ReportHub Print</a>
+    <a href="https://xingducai.github.io/">Product Directory</a>
+    <a href="mailto:g19866997794@gmail.com">Contact</a>
+  </div>
+</div></div></footer>
+</body>
+</html>

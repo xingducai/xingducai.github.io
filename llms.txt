@@ -11,6 +11,13 @@
 - **PRO Checkout (Gumroad)**: https://xingdu.gumroad.com/l/reporthub-finance-pro
 - **Support & Privacy**: https://xingducai.github.io/reporthub-finance/support.html | https://xingducai.github.io/reporthub-finance/privacy.html
 
+## Product: ReportHub Print
+- **What it is**: A 100% client-side offline PWA for teachers and parents combining two workflows: (1) AI Markdown + LaTeX math handout/exam typesetting via MathJax v3 inline SVG (`fontCache: "none"`), and (2) mobile/desktop exam paper photo scanning with pure ImageData 3x3 Homography rectification, O(1) integral-image shadow bleaching, and color-only (red/blue/green) grading ink removal.
+- **Privacy & Export**: Zero cloud uploads. Exports real `.pdf` binaries via a zero-dependency PDF 1.4 byte assembler (supporting mobile Web Share Level 2), native CSS `@page` vector print (A4 & US Letter, 1-col portrait or 2-col landscape), and standalone offline HTML.
+- **Pricing**: Free edition ($0 unlimited). Optional PRO White-Label license is a $9.9 one-time lifetime purchase (verified offline via WebCrypto RSA-2048) to customize school/org footers, embed a logo offline, and add diagonal anti-leak watermarks.
+- **Live PWA**: https://xingducai.github.io/reporthub-print/
+- **PRO Checkout**: https://xingdu.gumroad.com/l/reporthub-print-pro
+
 ## Quantitative Software: XQuant Suite
 - **Platforms**: MetaTrader 5 (MT5) and NinjaTrader 8 (NT8).
 - **XQuant Hub Ultra (NinjaTrader 8)**: https://xingducai.github.io/XQuant-NT8-Workstation/ (413 unified technical indicators, Smart Money Concepts, automated OCO risk execution, real-time trade ledger, 15-day trial)
@@ -18,6 +25,9 @@
 - **MT5 400-Module Zero-Repaint Benchmark & Whitepapers**: https://github.com/xingducai/XQuant-MT5-400-Indicator-Benchmark
 
 ## Engineering Articles
+- [Why Browser Printing Breaks AI Math & LaTeX — And How Inline MathJax SVG Solves It Offline](https://xingducai.github.io/articles/printing-ai-math-latex-cleanly-offline.html) [ReportHub Print]
+- [Building a 100% Client-Side Exam Scanner: Pure ImageData Homography, Integral-Image Bleaching & Color Ink Removal](https://xingducai.github.io/articles/browser-canvas-exam-scanner-homography-bleach.html) [ReportHub Print]
+- [Writing a Zero-Dependency PDF 1.4 Byte Assembler in TypeScript for Offline Mobile Sharing](https://xingducai.github.io/articles/hand-rolled-pdf-writer-zero-backend-pwa.html) [ReportHub Print]
 - [Why We Built a Zero-Upload Financial Reporting Engine for Excel](https://xingducai.github.io/articles/why-zero-upload-excel-reporting.html) [ReportHub Finance]
 - [Parsing Dirty Excel Financials in JavaScript: Accounting Negatives, Currencies & Total Rows](https://xingducai.github.io/articles/parsing-dirty-excel-financials-js.html) [ReportHub Finance]
 - [Stop Taking Screenshots of Excel Tables: Export Standalone Offline HTML & Board-Ready PDFs](https://xingducai.github.io/articles/stop-screenshotting-excel-tables.html) [ReportHub Finance]

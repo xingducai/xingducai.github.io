@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Writing a Zero-Dependency PDF 1.4 Byte Assembler in TypeScript for Mobile Sharing — Xingdu Cai</title>
+<meta name="description" content="How ReportHub Print packages sliced html2canvas pages into a standards-compliant PDF 1.4 binary in 80 lines of TypeScript for instant mobile Web Share to WeChat, WhatsApp, and AirDrop."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/hand-rolled-pdf-writer-zero-backend-pwa.html"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Zero-Dependency PDF 1.4 Byte Assembler in TypeScript"/>
+<meta property="og:url" content="https://xingducai.github.io/articles/hand-rolled-pdf-writer-zero-backend-pwa.html"/>
+<meta property="og:image" content="https://xingducai.github.io/reporthub-print/assets/logo-600.png"/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Writing a Zero-Dependency PDF 1.4 Byte Assembler in TypeScript for Mobile Sharing","datePublished":"2026-12-24","author":{"@type":"Person","name":"Xingdu Cai"},"mainEntityOfPage":"https://xingducai.github.io/articles/hand-rolled-pdf-writer-zero-backend-pwa.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why write a custom PDF 1.4 assembler instead of calling window.print() on mobile?","acceptedAnswer":{"@type":"Answer","text":"Mobile in-app browsers and chat WebViews often restrict system print-to-PDF dialogs. Generating a real .pdf Blob in memory lets users invoke navigator.share({ files }) to send the file straight to WhatsApp, WeChat, or AirDrop."}},{"@type":"Question","name":"How does a minimal PDF 1.4 writer avoid bloated font-embedding libraries?","acceptedAnswer":{"@type":"Answer","text":"By slicing rendered pages into 2x-scaled JPEG images and embedding them directly via /DCTDecode Image XObjects, no CJK font subsetting or multi-megabyte PDF library is needed."}}]}</script>
+<meta name="rh:series" content="ReportHub Print"/>
+<meta name="rh:tag" content="PDF Binary &amp; PWA · 4 min read"/>
+<meta name="rh:date" content="2026-12-24"/>
+</head>
+<body>
+<header><div class="wrap"><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/"><span class="brand-sq">XC</span><span>XINGDU CAI</span></a>
+  <div class="nav-r">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/#articles">Articles</a>
+    <a class="nav-cta" href="https://xingducai.github.io/reporthub-print/">Open RH Print &rarr;</a>
+  </div>
+</div></div></header>
+
+<section class="hero-band"><div class="wrap">
+  <div class="crumb"><a href="https://xingducai.github.io/#articles">&larr; Back to Engineering Notes</a><span>DEC 2026 &middot; PDF BINARY &amp; PWA &middot; 4 MIN READ</span></div>
+  <h1>Writing a Zero-Dependency PDF 1.4 Byte Assembler in TypeScript for Offline Mobile Sharing</h1>
+  <p class="lead">Desktop browsers expose "Save as PDF", but mobile parents want a real .pdf file they can AirDrop or send to WhatsApp/WeChat in one tap. Here is why we replaced heavy PDF libraries with an 80-line PDF 1.4 assembler.</p>
+</div></section>
+
+<main class="wrap"><div class="layout"><article>
+  <div class="toc-bar"><a href="#b1">1. Mobile Print Limitations</a><a href="#b2">2. PDF 1.4 Binary Layout</a><a href="#b3">3. Exact Page Slicing</a><a href="#b4">4. Export Modes Compared</a></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">PDF Overhead</div><div class="kpi-v">&lt; 3 KB Code</div></div>
+    <div class="kpi"><div class="kpi-l">JPEG Stream</div><div class="kpi-v">/DCTDecode</div></div>
+    <div class="kpi"><div class="kpi-l">Mobile Share</div><div class="kpi-v">Web Share L2</div></div>
+    <div class="kpi"><div class="kpi-l">CJK Font Bundle</div><div class="kpi-v">0 MB</div></div>
+  </div>
+
+  <h2 id="b1">1. Why <code>window.print()</code> Isn't Enough on Phones</h2>
+  <p>Shipping CJK and Latin math fonts inside client-side JS PDF generators adds megabytes to initial bundle size. Meanwhile, <code>window.print()</code> is awkward on Android and iOS browsers when a teacher simply wants to share a finished worksheet PDF into a parent chat group.</p>
+
+  <h2 id="b2">2. Minimal PDF 1.4 Object Graph</h2>
+  <p>A valid PDF 1.4 document containing N image pages needs only 4 object types: a <code>Catalog</code> (1 0 obj), a <code>Pages</code> tree (2 0 obj), and per page a <code>Page</code> dictionary, a content stream drawing the image across exact A4 (<code>595.28 &times; 841.89 pt</code>) or US Letter (<code>612 &times; 792 pt</code>) bounds, and a raw JPEG stream tagged <code>/Filter /DCTDecode</code>—followed by an exact byte-offset <code>xref</code> table.</p>
+
+  <h2 id="b3">3. Preventing Squashed Tall Worksheets</h2>
+  <p>Before assembling the PDF, ReportHub Print fixes explicit pixel widths and heights on every MathJax SVG node inside an offscreen iframe, rasterizes at <code>scale: 2</code>, and slices any tall sheet cleanly along exact page-aspect boundaries so formulas and tables are never vertically squashed.</p>
+
+  <h2 id="b4">4. Output Workflow Matrix</h2>
+  <table>
+    <thead><tr><th>Export Path</th><th>Target Scenario</th><th>Key Benefit</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Share / Download PDF</strong></td><td>Mobile WeChat, WhatsApp, AirDrop</td><td>Real <code>.pdf</code> binary via Web Share Level 2, 100% offline</td></tr>
+      <tr><td><strong>Direct Print</strong></td><td>Desktop USB/Wi-Fi printers &amp; vector PDF</td><td>Native <code>@page</code> vector text + selectable formulas</td></tr>
+      <tr><td><strong>Standalone HTML</strong></td><td>Archival &amp; secondary editing</td><td>Single portable file carrying inline SVG math &amp; optional school logo</td></tr>
+    </tbody>
+  </table>
+
+  <div class="cta">
+    <div>
+      <h3>Generate Print-Ready PDFs 100% Locally</h3>
+      <p>Try ReportHub Print on mobile or desktop—no signup, no cloud conversion servers.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/reporthub-print/">Open ReportHub Print &rarr;</a>
+      <a class="btn btn-o" href="https://xingducai.github.io/">All Tools</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/articles/browser-canvas-exam-scanner-homography-bleach.html">&larr; Prev: Pure ImageData Exam Scanner</a>
+    <a href="https://xingducai.github.io/#articles">Back to All Articles &rarr;</a>
+  </div>
+</article></div></main>
+
+<footer><div class="wrap"><div class="ft">
+  <span>&copy; 2026 Xingdu Cai &middot; Independent Software Publisher</span>
+  <div>
+    <a href="https://xingducai.github.io/reporthub-print/">ReportHub Print</a>
+    <a href="https://xingducai.github.io/">Product Directory</a>
+    <a href="mailto:g19866997794@gmail.com">Contact</a>
+  </div>
+</div></div></footer>
+</body>
+</html>
