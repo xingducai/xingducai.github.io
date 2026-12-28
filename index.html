@@ -1,480 +1,879 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XQuant Hub — Cross-Platform Trading Workstation</title>
-  <meta name="description" content="Institutional risk execution, macro calendar context, auditable trade ledger analytics, and 400+ non-repaint indicators unified across MetaTrader 5, cTrader, and NinjaTrader 8." />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="description" content="Institutional risk execution, macro calendar context, auditable trade ledger analytics, and 400+ non-repaint indicators for MetaTrader 5, cTrader, and NinjaTrader 8." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-          colors: {
-            matte: {
-              bg: '#0B0F19',
-              header: '#0D1117',
-              card: '#131722',
-              cardHover: '#171C2A',
-              border: '#1E293B',
-              borderStrong: '#334155',
-            },
-            accent: {
-              teal: '#10B981',
-              cyan: '#06B6D4',
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #070a0f;
+      --bg-elevated: #0d121a;
+      --bg-panel: #111722;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f3f6fa;
+      --text-secondary: #98a4b5;
+      --text-muted: #5d697a;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --accent-border: rgba(16, 185, 129, 0.35);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.12);
+      --max-w: 1520px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
     body {
-      background-color: #0B0F19;
-      color: #E2E8F0;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
       overflow-x: hidden;
     }
 
-    /* Subtle institutional dot-grid backdrop */
-    .bg-institutional-grid {
-      background-image:
-        linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
-      background-size: 48px 48px;
-      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 50%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 50%, transparent 100%);
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
 
-    /* Restrained ambient top glow */
-    .hero-glow {
-      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.11), rgba(6, 182, 212, 0.05) 35%, transparent 70%);
+    a {
+      color: inherit;
+      text-decoration: none;
     }
 
-    /* Smooth modal transition */
-    .modal-backdrop {
-      transition: opacity 0.2s ease;
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 clamp(20px, 4vw, 56px);
     }
-    .modal-panel {
-      transition: transform 0.2s ease, opacity 0.2s ease;
+
+    /* Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(7, 10, 15, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    nav.links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    nav.links a:hover {
+      color: var(--text);
+    }
+
+    .nav-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border-strong);
+    }
+
+    .nav-util {
+      padding: 6px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .nav-util:hover {
+      border-color: var(--text-secondary);
+      color: var(--text);
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding: clamp(72px, 10vw, 128px) 0 clamp(64px, 8vw, 104px);
+      border-bottom: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.09) 0%, rgba(7, 10, 15, 0) 58%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 56px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: clamp(38px, 4.6vw, 66px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.06;
+      color: var(--text);
+      margin-bottom: 22px;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+    }
+
+    .hero p.lead {
+      font-size: clamp(16px, 1.3vw, 18px);
+      color: var(--text-secondary);
+      max-width: 640px;
+      margin-bottom: 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #052e16;
+    }
+
+    .btn-primary:hover {
+      background: #34d399;
+    }
+
+    .btn-secondary {
+      background: var(--bg-panel);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(255, 255, 255, 0.3);
+      background: #17202e;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      background: rgba(13, 18, 26, 0.9);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .dot-green { background: var(--accent); }
+    .dot-amber { background: var(--amber); }
+    .dot-cyan { background: var(--cyan); }
+
+    .hero-terminal {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+    }
+
+    .terminal-bar {
+      height: 36px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: #0a0e15;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .terminal-body {
+      padding: 20px;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Sections */
+    section {
+      padding: clamp(64px, 7vw, 104px) 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: 44px;
+    }
+
+    .section-kicker {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: clamp(26px, 2.8vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .section-desc {
+      max-width: 460px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* Platform Matrix */
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .card-featured {
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .badge-live {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    .badge-amber {
+      color: var(--amber);
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-cyan {
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .card h3 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .card-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+      flex: 1;
+    }
+
+    .sub-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .sub-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .sub-box p {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 12px;
+    }
+
+    /* Modules Grid */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .module-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+    }
+
+    .module-index {
+      font-size: 11px;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .module-card h4 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .module-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Philosophy */
+    .philosophy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .philo-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+    }
+
+    .philo-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .philo-card h3 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .philo-card p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* Footer */
+    footer {
+      padding: 48px 0 56px;
+      background: #05070b;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 32px;
+    }
+
+    .footer-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 420px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 48px;
+      flex-wrap: wrap;
+    }
+
+    .footer-col h5 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .footer-col a:hover {
+      color: var(--text);
+    }
+
+    .footer-bottom {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1180px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+      .platform-grid {
+        grid-template-columns: 1fr;
+      }
+      .module-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 720px) {
+      nav.links a:not(.nav-util) {
+        display: none;
+      }
+      .nav-divider {
+        display: none;
+      }
+      .section-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .module-grid,
+      .philosophy-grid,
+      .metric-row {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/20 selection:text-emerald-300">
+<body>
 
-  <!-- ========================================================= -->
-  <!-- 1. TOP NAVIGATION BAR (Sticky, Minimal)                   -->
-  <!-- ========================================================= -->
-  <header class="sticky top-0 z-40 w-full bg-[#0D1117]/90 backdrop-blur-md border-b border-[#1E293B]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <!-- Left: Hexagonal SVG Logo Mark + Wordmark -->
-      <a href="#top" class="flex items-center gap-3 group focus:outline-none">
-        <div class="w-9 h-9 flex items-center justify-center rounded-lg bg-[#131722] border border-[#1E293B] group-hover:border-emerald-500/50 transition-colors">
-          <svg viewBox="0 0 36 36" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs>
-              <linearGradient id="xqHexGrad" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#10B981" />
-                <stop offset="100%" stop-color="#06B6D4" />
-              </linearGradient>
-            </defs>
-            <polygon points="18,2.5 31.5,10.25 31.5,25.75 18,33.5 4.5,25.75 4.5,10.25" fill="#0D1117" stroke="url(#xqHexGrad)" stroke-width="2" />
-            <path d="M12.5 12L23.5 24M23.5 12L12.5 24" stroke="url(#xqHexGrad)" stroke-width="2.4" stroke-linecap="round" />
-            <circle cx="18" cy="18" r="1.4" fill="#E2E8F0" />
-          </svg>
-        </div>
-        <div class="flex flex-col leading-none">
-          <span class="text-[15px] font-semibold tracking-tight text-slate-100">XQuant Hub</span>
-          <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400 mt-0.5">Workstation</span>
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 2L32 10V26L18 34L4 26V10L18 2Z" fill="#0D121A" stroke="#10B981" stroke-width="1.8"/>
+          <path d="M12.5 12.5L23.5 23.5M23.5 12.5L12.5 23.5" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="brand-title">XQuant Hub</div>
+          <div class="brand-sub mono">Workstation</div>
         </div>
       </a>
 
-      <!-- Right: Minimal Navigation Links -->
-      <nav class="flex items-center gap-1 sm:gap-2">
-        <a href="#platforms" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-emerald-400 rounded-lg transition-colors">Platforms</a>
-        <a href="#modules" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-emerald-400 rounded-lg transition-colors">Core Modules</a>
-        <a href="#philosophy" class="hidden sm:inline-flex px-3 py-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-emerald-400 rounded-lg transition-colors">Philosophy</a>
-        <span class="h-4 w-px bg-[#1E293B] mx-1 hidden sm:inline-block"></span>
-        <a href="#utilities" class="px-2.5 py-1.5 text-xs font-mono text-slate-400 hover:text-slate-200 border border-[#1E293B] hover:border-slate-600 rounded-md transition-colors">Utilities</a>
+      <nav class="links">
+        <a href="#platforms">Platforms</a>
+        <a href="#modules">Core Modules</a>
+        <a href="#philosophy">Philosophy</a>
+        <span class="nav-divider"></span>
+        <a href="#utilities" class="nav-util mono">Utilities</a>
       </nav>
     </div>
   </header>
 
-  <!-- ========================================================= -->
-  <!-- 2. HERO SECTION                                           -->
-  <!-- ========================================================= -->
-  <main id="top" class="flex-1">
-    <section class="relative overflow-hidden border-b border-[#1E293B]">
-      <!-- Subtle institutional grid & glow -->
-      <div class="absolute inset-0 bg-institutional-grid pointer-events-none"></div>
-      <div class="absolute inset-x-0 top-0 h-[420px] hero-glow pointer-events-none"></div>
-
-      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-20 sm:pt-28 sm:pb-24 text-center">
-        <!-- Badge -->
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#131722] border border-[#1E293B] mb-8">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span class="text-[11px] font-mono uppercase tracking-[0.16em] text-slate-300">Cross-Platform Trading Workstation</span>
-        </div>
-
-        <!-- Headline -->
-        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white max-w-4xl mx-auto leading-[1.12]">
-          One Standard Workflow.<br />
-          <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">Across Every Terminal.</span>
-        </h1>
-
-        <!-- Subheadline -->
-        <p class="mt-6 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed font-normal">
-          Institutional risk execution, macro calendar context, auditable trade ledger analytics, and 400+ non-repaint indicators—unified into a single distraction-free hub for MetaTrader 5, cTrader, and NinjaTrader 8.
-        </p>
-
-        <!-- Status Pill Row -->
-        <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <a href="#card-mt5" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg bg-[#131722] border border-emerald-500/30 hover:border-emerald-400/60 text-xs sm:text-sm text-slate-200 transition-colors">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span class="font-medium">MetaTrader 5</span>
-            <span class="text-emerald-400 font-mono text-xs">Live · 5.0★</span>
-          </a>
-          <a href="#card-ctrader" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg bg-[#131722] border border-[#1E293B] hover:border-amber-400/50 text-xs sm:text-sm text-slate-200 transition-colors">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span class="font-medium">cTrader 5.x</span>
-            <span class="text-amber-300/90 font-mono text-xs">In Review</span>
-          </a>
-          <a href="#card-nt8" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg bg-[#131722] border border-[#1E293B] hover:border-cyan-400/50 text-xs sm:text-sm text-slate-200 transition-colors">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-            <span class="font-medium">NinjaTrader 8</span>
-            <span class="text-cyan-300/90 font-mono text-xs">In Review</span>
-          </a>
-        </div>
-
-        <!-- CTAs -->
-        <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3.5">
-          <a href="#platforms" class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0B0F19] font-semibold text-sm transition-colors">
-            Explore Platforms
-          </a>
-          <a href="#philosophy" class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[#131722] hover:bg-[#171C2A] border border-[#1E293B] hover:border-slate-600 text-slate-200 font-medium text-sm transition-colors">
-            One-Time Buyout Philosophy
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- 3. CORE PLATFORMS MATRIX SECTION                          -->
-    <!-- ========================================================= -->
-    <section id="platforms" class="py-20 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row md:items-end md:justify-between mb-12 gap-4">
+  <main>
+    <!-- Hero -->
+    <div class="hero">
+      <div class="container hero-grid">
         <div>
-          <p class="text-xs font-mono uppercase tracking-[0.16em] text-emerald-400 mb-2">Platform Matrix</p>
-          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Unified Workstations by Terminal</h2>
+          <div class="eyebrow mono">Cross-Platform Trading Workstation</div>
+          <h1>One Standard Workflow.<br /><span>Across Every Terminal.</span></h1>
+          <p class="lead">
+            Institutional risk execution, macro calendar context, auditable trade ledger analytics, and 400+ non-repaint indicators—unified into a single distraction-free hub for MetaTrader 5, cTrader, and NinjaTrader 8.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#platforms" class="btn btn-primary">Explore Platforms</a>
+            <a href="#philosophy" class="btn btn-secondary">One-Time Buyout Philosophy</a>
+          </div>
+
+          <div class="status-strip mono">
+            <div class="status-pill"><span class="dot dot-green"></span>MetaTrader 5 &nbsp;<span style="color:var(--accent)">Live · 5.0★</span></div>
+            <div class="status-pill"><span class="dot dot-amber"></span>cTrader 5.x &nbsp;<span style="color:var(--amber)">In Review</span></div>
+            <div class="status-pill"><span class="dot dot-cyan"></span>NinjaTrader 8 &nbsp;<span style="color:var(--cyan)">In Review</span></div>
+          </div>
         </div>
-        <p class="text-sm text-slate-400 max-w-md">
-          Consistent execution geometry, risk boundaries, and analytical reporting across every major trading ecosystem.
-        </p>
+
+        <div class="hero-terminal">
+          <div class="terminal-bar mono">
+            <span>XQUANT HUB · UNIFIED TELEMETRY</span>
+            <span style="color:var(--accent)">● ZERO ADS · LOCAL FIRST</span>
+          </div>
+          <div class="terminal-body">
+            <div class="metric-row mono">
+              <div class="metric-box">
+                <div class="metric-label">Indicators</div>
+                <div class="metric-val">400+</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Default SL</div>
+                <div class="metric-val">1.8 ATR</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">News Lock</div>
+                <div class="metric-val">±5 Min</div>
+              </div>
+            </div>
+
+            <svg viewBox="0 0 460 170" width="100%" height="170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Unified MFE/MAE Excursion Baseline Preview">
+              <line x1="0" y1="88" x2="460" y2="88" stroke="rgba(255,255,255,0.16)" stroke-dasharray="4 4"/>
+              <rect x="28" y="42" width="18" height="46" rx="2" fill="#10B981" fill-opacity="0.85"/>
+              <rect x="28" y="88" width="18" height="28" rx="2" fill="#EF4444" fill-opacity="0.85"/>
+              <rect x="82" y="24" width="18" height="64" rx="2" fill="#10B981" fill-opacity="0.85"/>
+              <rect x="82" y="88" width="18" height="16" rx="2" fill="#EF4444" fill-opacity="0.85"/>
+              <rect x="136" y="70" width="18" height="18" rx="2" fill="#10B981" fill-opacity="0.85"/>
+              <rect x="136" y="88" width="18" height="58" rx="2" fill="#EF4444" fill-opacity="0.85"/>
+              <rect x="190" y="34" width="18" height="54" rx="2" fill="#10B981" fill-opacity="0.85"/>
+              <rect x="190" y="88" width="18" height="22" rx="2" fill="#EF4444" fill-opacity="0.85"/>
+              <rect x="244" y="18" width="18" height="70" rx="2" fill="#10B981" fill-opacity="0.85"/>
+              <rect x="244" y="88" width="18" height="12" rx="2" fill="#EF4444" fill-opacity="0.85"/>
+              <rect x="298" y="56" width="18" height="32" rx="2" fill="#10B981" fill-opacity="0.85"/>
+              <rect x="298" y="88" width="18" height="40" rx="2" fill="#EF4444" fill-opacity="0.85"/>
+              <rect x="352" y="48" width="18" height="40" rx="2" fill="#10B981" fill-opacity="0.85"/>
+              <rect x="352" y="88" width="18" height="18" rx="2" fill="#EF4444" fill-opacity="0.85"/>
+              <rect x="406" y="30" width="18" height="58" rx="2" fill="#10B981" fill-opacity="0.85"/>
+              <rect x="406" y="88" width="18" height="24" rx="2" fill="#EF4444" fill-opacity="0.85"/>
+              <text x="6" y="82" fill="#5D697A" font-family="JetBrains Mono, monospace" font-size="9">0.00%</text>
+              <text x="6" y="160" fill="#5D697A" font-family="JetBrains Mono, monospace" font-size="9">MFE / MAE EXCURSION AUDIT · LIVE TICK + 1M BAR RECONSTRUCTION</text>
+            </svg>
+          </div>
+        </div>
       </div>
+    </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Card 1: MetaTrader 5 (LIVE) -->
-        <article id="card-mt5" class="flex flex-col bg-[#131722] border border-[#1E293B] hover:border-emerald-500/40 rounded-xl overflow-hidden transition-colors">
-          <!-- Stylized Inline SVG Dashboard Wireframe Preview -->
-          <div class="p-4 bg-[#0D1117] border-b border-[#1E293B]">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-[11px] font-mono text-slate-400">MT5 · XQUANT 400+ HUB</span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-mono font-semibold text-emerald-400">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>LIVE
-              </span>
-            </div>
-            <svg viewBox="0 0 320 112" class="w-full h-auto rounded-lg border border-[#1E293B] bg-[#0B0F19]" xmlns="http://www.w3.org/2000/svg" aria-label="MetaTrader 5 XQuant Hub Wireframe Preview">
-              <!-- Grid lines -->
-              <line x1="0" y1="28" x2="235" y2="28" stroke="#1E293B" stroke-width="0.6" />
-              <line x1="0" y1="56" x2="235" y2="56" stroke="#1E293B" stroke-width="0.6" />
-              <line x1="0" y1="84" x2="235" y2="84" stroke="#1E293B" stroke-width="0.6" />
-              <!-- Chart Price Path & SMC Zone -->
-              <rect x="20" y="64" width="68" height="16" rx="2" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.4)" stroke-width="0.8" />
-              <rect x="140" y="20" width="76" height="14" rx="2" fill="rgba(6,182,212,0.12)" stroke="rgba(6,182,212,0.4)" stroke-width="0.8" />
-              <polyline points="12,86 38,76 62,72 88,52 112,62 138,38 164,42 190,26 220,30" fill="none" stroke="#10B981" stroke-width="1.8" stroke-linejoin="round" />
-              <!-- Harmonic overlay -->
-              <polyline points="38,76 88,52 112,62 138,38" fill="none" stroke="#06B6D4" stroke-width="1" stroke-dasharray="3 2" opacity="0.8" />
-              <!-- Right Side Mini OrderPad -->
-              <rect x="242" y="8" width="70" height="96" rx="4" fill="#131722" stroke="#1E293B" stroke-width="0.8" />
-              <rect x="250" y="16" width="54" height="6" rx="2" fill="#334155" />
-              <rect x="250" y="28" width="54" height="14" rx="2" fill="#0B0F19" stroke="#1E293B" stroke-width="0.7" />
-              <rect x="250" y="48" width="25" height="12" rx="2" fill="rgba(16,185,129,0.22)" />
-              <rect x="279" y="48" width="25" height="12" rx="2" fill="rgba(244,63,94,0.22)" />
-              <rect x="250" y="68" width="54" height="8" rx="2" fill="#1E293B" />
-              <rect x="250" y="82" width="54" height="14" rx="3" fill="#10B981" />
-            </svg>
+    <!-- Platform Matrix -->
+    <section id="platforms">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker mono">Platform Matrix</div>
+            <h2 class="section-title">Unified Workstations by Terminal</h2>
           </div>
+          <p class="section-desc">
+            Consistent execution geometry, risk boundaries, and analytical reporting across every major trading ecosystem.
+          </p>
+        </div>
 
-          <div class="p-6 flex flex-col flex-1">
-            <h3 class="text-xl font-semibold text-white">MetaTrader 5</h3>
-            <p class="text-xs font-mono text-slate-400 mt-1">Production-Proven Ecosystem · 5.0★ MQL5</p>
+        <div class="platform-grid">
+          <!-- MT5 -->
+          <div class="card">
+            <div class="card-top mono">
+              <span>MT5 · XQUANT 400+ HUB</span>
+              <span class="badge badge-live">Live</span>
+            </div>
+            <h3>MetaTrader 5</h3>
+            <div class="card-sub mono">Production-Proven Ecosystem · 5.0★ MQL5</div>
 
-            <div class="mt-5 space-y-4 flex-1">
-              <div class="p-3.5 rounded-lg bg-[#0D1117] border border-[#1E293B]">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-semibold text-slate-100">XQuant Indicator Hub</span>
-                  <span class="text-[11px] font-mono text-emerald-400">FREE</span>
-                </div>
-                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                  MQL5 ID: <span class="font-mono text-slate-300">214993</span> — 400+ non-repaint indicators, zero ads, clean UI layer, 5-star rated.
-                </p>
+            <div class="sub-box">
+              <div class="sub-box-head">
+                <span>XQuant Indicator Hub</span>
+                <span class="mono" style="color:var(--accent); font-size:11px;">FREE</span>
               </div>
+              <p>MQL5 ID: 214993 — 400+ non-repaint indicators, zero ads, clean UI layer, 5-star rated.</p>
+            </div>
 
-              <div class="p-3.5 rounded-lg bg-[#0D1117] border border-[#1E293B]">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-semibold text-slate-100">XQuant Hub Ultra</span>
-                  <span class="text-[11px] font-mono text-cyan-400">PRO</span>
-                </div>
-                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                  MQL5 ID: <span class="font-mono text-slate-300">216274</span> — Canvas SMC, 10 harmonic patterns, tick volume/CVD, integrated risk execution.
-                </p>
+            <div class="sub-box">
+              <div class="sub-box-head">
+                <span>XQuant Hub Ultra</span>
+                <span class="mono" style="color:var(--cyan); font-size:11px;">PRO</span>
               </div>
+              <p>MQL5 ID: 216274 — Canvas SMC, 10 harmonic patterns, tick volume/CVD, integrated risk execution.</p>
             </div>
 
-            <div class="mt-6 flex flex-col gap-2.5">
-              <a href="https://www.mql5.com/en/market/product/214993" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0B0F19] font-semibold text-xs sm:text-sm transition-colors">
-                View Free Hub on MQL5
-              </a>
-              <a href="https://www.mql5.com/en/market/product/216274" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#0D1117] hover:bg-[#171C2A] border border-[#1E293B] hover:border-slate-600 text-slate-200 font-medium text-xs sm:text-sm transition-colors">
-                View Hub Ultra
-              </a>
+            <div class="card-actions">
+              <a href="https://www.mql5.com/en/market/product/214993" target="_blank" rel="noopener" class="btn btn-primary">View Free Hub on MQL5</a>
+              <a href="https://www.mql5.com/en/market/product/216274" target="_blank" rel="noopener" class="btn btn-secondary">View Hub Ultra</a>
             </div>
           </div>
-        </article>
 
-        <!-- Card 2: cTrader 5.x (COMING SOON / IN REVIEW) -->
-        <article id="card-ctrader" class="flex flex-col bg-[#131722] border border-[#1E293B] hover:border-amber-400/40 rounded-xl overflow-hidden transition-colors">
-          <!-- Stylized Inline SVG MFE/MAE & Ledger Preview -->
-          <div class="p-4 bg-[#0D1117] border-b border-[#1E293B]">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-[11px] font-mono text-slate-400">cTRADER · b0406 SUITE</span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-mono font-semibold text-amber-300">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>IN REVIEW
-              </span>
+          <!-- cTrader -->
+          <div class="card card-featured">
+            <div class="card-top mono">
+              <span>cTRADER · b0406 SUITE</span>
+              <span class="badge badge-amber">In Review</span>
             </div>
-            <svg viewBox="0 0 320 112" class="w-full h-auto rounded-lg border border-[#1E293B] bg-[#0B0F19]" xmlns="http://www.w3.org/2000/svg" aria-label="cTrader Trade Ledger and MFE/MAE Wireframe Preview">
-              <!-- Zero axis -->
-              <line x1="16" y1="54" x2="226" y2="54" stroke="#475569" stroke-width="1" stroke-dasharray="3 2" />
-              <!-- MFE / MAE Bars -->
-              <rect x="28" y="46" width="12" height="8" rx="1" fill="#10B981" />
-              <rect x="28" y="54" width="12" height="34" rx="1" fill="#F43F5E" />
-              <rect x="28" y="76" width="12" height="2.2" fill="#E2E8F0" />
+            <h3>cTrader 5.x</h3>
+            <div class="card-sub mono">Desktop Workstation Suite · Dark &amp; Light</div>
 
-              <rect x="64" y="42" width="12" height="12" rx="1" fill="#10B981" />
-              <rect x="64" y="54" width="12" height="6" rx="1" fill="#F43F5E" />
-              <rect x="64" y="48" width="12" height="2.2" fill="#E2E8F0" />
-
-              <rect x="100" y="18" width="12" height="36" rx="1" fill="#10B981" />
-              <rect x="100" y="54" width="12" height="5" rx="1" fill="#F43F5E" />
-              <rect x="100" y="32" width="12" height="2.2" fill="#E2E8F0" />
-
-              <rect x="136" y="26" width="12" height="28" rx="1" fill="#10B981" />
-              <rect x="136" y="54" width="12" height="10" rx="1" fill="#F43F5E" />
-              <rect x="136" y="38" width="12" height="2.2" fill="#E2E8F0" />
-
-              <rect x="172" y="49" width="12" height="5" rx="1" fill="#10B981" />
-              <rect x="172" y="54" width="12" height="4" rx="1" fill="#F43F5E" />
-
-              <rect x="204" y="40" width="12" height="14" rx="1" fill="#10B981" />
-              <rect x="204" y="54" width="12" height="8" rx="1" fill="#F43F5E" />
-              <rect x="204" y="45" width="12" height="2.2" fill="#E2E8F0" />
-
-              <!-- Bottom KPI mini strip -->
-              <rect x="16" y="96" width="66" height="8" rx="2" fill="#1E293B" />
-              <rect x="88" y="96" width="66" height="8" rx="2" fill="#1E293B" />
-              <rect x="160" y="96" width="66" height="8" rx="2" fill="#1E293B" />
-
-              <!-- Right panel -->
-              <rect x="242" y="8" width="70" height="96" rx="4" fill="#131722" stroke="#1E293B" stroke-width="0.8" />
-              <rect x="250" y="16" width="54" height="7" rx="2" fill="#06B6D4" opacity="0.7" />
-              <rect x="250" y="29" width="54" height="18" rx="2" fill="#0B0F19" stroke="#1E293B" stroke-width="0.7" />
-              <rect x="250" y="53" width="54" height="18" rx="2" fill="#0B0F19" stroke="#1E293B" stroke-width="0.7" />
-              <rect x="250" y="78" width="25" height="16" rx="2" fill="#10B981" />
-              <rect x="279" y="78" width="25" height="16" rx="2" fill="#F43F5E" />
-            </svg>
-          </div>
-
-          <div class="p-6 flex flex-col flex-1">
-            <h3 class="text-xl font-semibold text-white">cTrader 5.x</h3>
-            <p class="text-xs font-mono text-slate-400 mt-1">Desktop Workstation Suite · Dark & Light</p>
-
-            <p class="mt-5 text-sm text-slate-300 leading-relaxed flex-1">
-              Full desktop suite (<span class="font-mono text-xs text-slate-200">XQuantWorkstation</span>, <span class="font-mono text-xs text-slate-200">XQuantTaOverlay</span>, <span class="font-mono text-xs text-slate-200">XQuantTaOsc</span>) featuring unified OrderPad, Macro Calendar, Trade Ledger (Overview, Quant Stats, MFE/MAE excursion audit), and seamless theme parity.
+            <p class="card-desc">
+              Full desktop suite (XQuantWorkstation, XQuantTaOverlay, XQuantTaOsc) featuring unified OrderPad, Macro Calendar, Trade Ledger (Overview, Quant Stats, MFE/MAE excursion audit), and seamless theme parity.
             </p>
 
-            <div class="mt-5 p-3 rounded-lg bg-[#0D1117] border border-[#1E293B]">
-              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Licensing</div>
-              <div class="text-sm font-medium text-slate-100 mt-0.5">15–30 Day Full Trial · $149 One-Time Buyout</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Verified offline-tolerant licensing via Gumroad.</div>
+            <div class="sub-box">
+              <div class="sub-box-head">
+                <span class="mono" style="font-size:11px; color:var(--text-muted);">LICENSING</span>
+              </div>
+              <p style="color:var(--text); font-weight:600;">15–30 Day Full Trial · $149 One-Time Buyout</p>
+              <p style="margin-top:4px;">Verified offline-tolerant licensing via Gumroad.</p>
             </div>
 
-            <div class="mt-6">
-              <button type="button" data-modal="ctrader" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#0D1117] hover:bg-[#171C2A] border border-amber-500/30 hover:border-amber-400/60 text-amber-200 font-medium text-xs sm:text-sm transition-colors">
-                Preview Release Notes
-              </button>
+            <div class="card-actions">
+              <a href="https://xingdu.gumroad.com/" target="_blank" rel="noopener" class="btn btn-secondary" style="border-color:rgba(245,158,11,0.45); color:#fbbf24;">Preview on Gumroad</a>
             </div>
           </div>
-        </article>
 
-        <!-- Card 3: NinjaTrader 8 (IN REVIEW) -->
-        <article id="card-nt8" class="flex flex-col bg-[#131722] border border-[#1E293B] hover:border-cyan-400/40 rounded-xl overflow-hidden transition-colors">
-          <!-- Stylized Inline SVG Risk Execution Terminal Preview -->
-          <div class="p-4 bg-[#0D1117] border-b border-[#1E293B]">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-[11px] font-mono text-slate-400">NINJATRADER 8 · RISK PAD</span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono font-semibold text-cyan-300">
-                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>IN REVIEW
-              </span>
+          <!-- NinjaTrader 8 -->
+          <div class="card">
+            <div class="card-top mono">
+              <span>NINJATRADER 8 · RISK PAD</span>
+              <span class="badge badge-cyan">In Review</span>
             </div>
-            <svg viewBox="0 0 320 112" class="w-full h-auto rounded-lg border border-[#1E293B] bg-[#0B0F19]" xmlns="http://www.w3.org/2000/svg" aria-label="NinjaTrader 8 Risk Execution Wireframe Preview">
-              <!-- Chart Price & Symmetrical TP/SL bands -->
-              <rect x="14" y="18" width="212" height="24" rx="2" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.35)" stroke-width="0.8" stroke-dasharray="4 2" />
-              <line x1="14" y1="58" x2="226" y2="58" stroke="#06B6D4" stroke-width="1.2" />
-              <rect x="14" y="72" width="212" height="24" rx="2" fill="rgba(244,63,94,0.08)" stroke="rgba(244,63,94,0.35)" stroke-width="0.8" stroke-dasharray="4 2" />
-              <polyline points="20,66 48,60 76,68 104,48 134,54 162,40 190,46 218,32" fill="none" stroke="#E2E8F0" stroke-width="1.6" />
-              <!-- News Lock marker -->
-              <line x1="150" y1="12" x2="150" y2="100" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2 2" opacity="0.8" />
-              <rect x="134" y="10" width="32" height="10" rx="2" fill="rgba(245,158,11,0.18)" stroke="rgba(245,158,11,0.5)" stroke-width="0.7" />
-              <!-- Right panel -->
-              <rect x="242" y="8" width="70" height="96" rx="4" fill="#131722" stroke="#1E293B" stroke-width="0.8" />
-              <rect x="250" y="16" width="54" height="10" rx="2" fill="rgba(6,182,212,0.2)" />
-              <rect x="250" y="32" width="54" height="8" rx="2" fill="#1E293B" />
-              <rect x="250" y="46" width="54" height="8" rx="2" fill="#1E293B" />
-              <rect x="250" y="60" width="54" height="10" rx="2" fill="rgba(245,158,11,0.15)" />
-              <rect x="250" y="78" width="25" height="16" rx="2" fill="#10B981" />
-              <rect x="279" y="78" width="25" height="16" rx="2" fill="#F43F5E" />
-            </svg>
-          </div>
+            <h3>NinjaTrader 8</h3>
+            <div class="card-sub mono">Futures &amp; Prop-Firm Execution Terminal</div>
 
-          <div class="p-6 flex flex-col flex-1">
-            <h3 class="text-xl font-semibold text-white">NinjaTrader 8</h3>
-            <p class="text-xs font-mono text-slate-400 mt-1">Futures & Prop-Firm Execution Terminal</p>
-
-            <p class="mt-5 text-sm text-slate-300 leading-relaxed flex-1">
-              Engineered for disciplined futures execution with <span class="font-mono text-xs text-slate-200">1.8 ATR</span> default stop-loss (0.2–5 ATR bounds), <span class="font-mono text-xs text-slate-200">±5m</span> pre/post-news order lockout, real-time percentage P&amp;L tracking, and symmetrical order management.
+            <p class="card-desc">
+              Engineered for disciplined futures execution with 1.8 ATR default stop-loss (0.2–5 ATR bounds), ±5m pre/post-news order lockout, real-time percentage P&amp;L tracking, and symmetrical order management.
             </p>
 
-            <div class="mt-5 p-3 rounded-lg bg-[#0D1117] border border-[#1E293B]">
-              <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Licensing</div>
-              <div class="text-sm font-medium text-slate-100 mt-0.5">$299 One-Time Buyout</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Built for professional futures & funded accounts.</div>
+            <div class="sub-box">
+              <div class="sub-box-head">
+                <span class="mono" style="font-size:11px; color:var(--text-muted);">LICENSING</span>
+              </div>
+              <p style="color:var(--text); font-weight:600;">$299 One-Time Buyout</p>
+              <p style="margin-top:4px;">Built for professional futures &amp; funded accounts.</p>
             </div>
 
-            <div class="mt-6">
-              <button type="button" data-modal="nt8" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#0D1117] hover:bg-[#171C2A] border border-cyan-500/30 hover:border-cyan-400/60 text-cyan-200 font-medium text-xs sm:text-sm transition-colors">
-                View Specs
-              </button>
+            <div class="card-actions">
+              <a href="https://xingdu.gumroad.com/" target="_blank" rel="noopener" class="btn btn-secondary">View Specifications</a>
             </div>
           </div>
-        </article>
+        </div>
       </div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- 4. UNIFIED CORE MODULES SECTION                           -->
-    <!-- ========================================================= -->
-    <section id="modules" class="py-20 sm:py-24 border-t border-[#1E293B] bg-[#0D1117]/40">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-14">
-          <p class="text-xs font-mono uppercase tracking-[0.16em] text-cyan-400 mb-2">Core Architecture</p>
-          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Shared Modules Across Every Hub</h2>
-          <p class="mt-3 text-sm sm:text-base text-slate-400">
+    <!-- Core Modules -->
+    <section id="modules">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker mono">Core Architecture</div>
+            <h2 class="section-title">Shared Modules Across Every Hub</h2>
+          </div>
+          <p class="section-desc">
             Learn the workflow once. Transition across brokers, prop firms, and terminals without rebuilding your toolkit.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <!-- Module 1 -->
-          <div class="p-6 rounded-xl bg-[#131722] border border-[#1E293B] hover:border-emerald-500/30 transition-colors">
-            <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-4">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-              </svg>
-            </div>
-            <h3 class="text-base font-semibold text-white">OrderPad &amp; Risk Engine</h3>
-            <p class="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed">
-              ATR-based dynamic stop-loss, News Lockouts, and Net Position Aggregation with clear pre-trade risk visibility.
-            </p>
+        <div class="module-grid">
+          <div class="module-card">
+            <div class="module-index mono">01 / EXECUTION</div>
+            <h4>OrderPad &amp; Risk Engine</h4>
+            <p>ATR-based dynamic stop-loss, News Lockouts, and Net Position Aggregation with clear pre-trade risk visibility.</p>
           </div>
-
-          <!-- Module 2 -->
-          <div class="p-6 rounded-xl bg-[#131722] border border-[#1E293B] hover:border-cyan-500/30 transition-colors">
-            <div class="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mb-4">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-              </svg>
-            </div>
-            <h3 class="text-base font-semibold text-white">Macro Calendar</h3>
-            <p class="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed">
-              High-impact economic event tracking integrated directly inside the workspace with timezone alignment and blackout guards.
-            </p>
+          <div class="module-card">
+            <div class="module-index mono">02 / CONTEXT</div>
+            <h4>Macro Calendar</h4>
+            <p>High-impact economic event tracking integrated directly inside the workspace with timezone alignment and blackout guards.</p>
           </div>
-
-          <!-- Module 3 -->
-          <div class="p-6 rounded-xl bg-[#131722] border border-[#1E293B] hover:border-emerald-500/30 transition-colors">
-            <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 mb-4">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-              </svg>
-            </div>
-            <h3 class="text-base font-semibold text-white">Trade Ledger &amp; MFE/MAE</h3>
-            <p class="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed">
-              Zero-axis aligned excursion audit, Underwater Drawdown curve, and institutional metrics including Sharpe, Sortino, and Skewness.
-            </p>
+          <div class="module-card">
+            <div class="module-index mono">03 / ANALYTICS</div>
+            <h4>Trade Ledger &amp; MFE/MAE</h4>
+            <p>Zero-axis aligned excursion audit, Underwater Drawdown curve, and institutional metrics including Sharpe, Sortino, and Skewness.</p>
           </div>
-
-          <!-- Module 4 -->
-          <div class="p-6 rounded-xl bg-[#131722] border border-[#1E293B] hover:border-cyan-500/30 transition-colors">
-            <div class="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mb-4">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
-              </svg>
-            </div>
-            <h3 class="text-base font-semibold text-white">400+ TA Hub</h3>
-            <p class="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed">
-              Non-repaint indicators, Canvas SMC overlays, harmonic patterns, and market structure layers built with zero visual clutter.
-            </p>
+          <div class="module-card">
+            <div class="module-index mono">04 / VISUALS</div>
+            <h4>400+ TA Hub</h4>
+            <p>Non-repaint indicators, Canvas SMC overlays, harmonic patterns, and market structure layers built with zero visual clutter.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- 5. DATA PHILOSOPHY / ONE-TIME BUYOUT SECTION              -->
-    <!-- ========================================================= -->
-    <section id="philosophy" class="py-20 sm:py-24 border-t border-[#1E293B]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="mb-12">
-          <p class="text-xs font-mono uppercase tracking-[0.16em] text-emerald-400 mb-2">Manifesto</p>
-          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Built to Outlast Hype Cycles</h2>
+    <!-- Philosophy -->
+    <section id="philosophy">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker mono">Manifesto</div>
+            <h2 class="section-title">Built to Outlast Hype Cycles</h2>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="p-8 rounded-xl bg-[#131722] border border-[#1E293B]">
-            <div class="inline-flex items-center gap-2 text-xs font-mono text-cyan-400 uppercase tracking-wider mb-3">
-              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-              Data Integrity
-            </div>
-            <h3 class="text-xl font-semibold text-white">Deterministic, Auditable Analytics</h3>
-            <p class="mt-3 text-sm sm:text-base text-slate-400 leading-relaxed">
-              Markets reward precision, not narrative guesswork. Every metric inside XQuant Hub—from daily NAV Sharpe ratios to tick-level MFE/MAE excursions—is computed locally with zero-hallucination, auditable mathematics. Your trade history stays yours, formatted into institutional reports that complement any discretionary or systematic trading style.
+        <div class="philosophy-grid">
+          <div class="philo-card">
+            <div class="philo-tag mono">Data Integrity</div>
+            <h3>Deterministic, Auditable Analytics</h3>
+            <p>
+              Markets reward precision, not narrative guesswork. Every metric inside XQuant Hub—from daily NAV Sharpe ratios to tick-level MFE/MAE excursions—is computed locally with zero missing-bar distortion and zero third-party data lock-in.
             </p>
           </div>
-
-          <div class="p-8 rounded-xl bg-[#131722] border border-[#1E293B]">
-            <div class="inline-flex items-center gap-2 text-xs font-mono text-emerald-400 uppercase tracking-wider mb-3">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              Licensing Model
-            </div>
-            <h3 class="text-xl font-semibold text-white">Clean, No-Nonsense Licensing</h3>
-            <p class="mt-3 text-sm sm:text-base text-slate-400 leading-relaxed">
-              No aggressive pop-ups, no adware banners, and no artificial feature crippling during evaluation. Every workstation comes with a generous full-feature trial window (15–30 days on desktop hubs) so you can validate it against real market sessions, backed by transparent one-time buyout licensing via Gumroad with offline-tolerant activation caching.
+          <div class="philo-card">
+            <div class="philo-tag mono">Licensing Model</div>
+            <h3>Clean, No-Nonsense Licensing</h3>
+            <p>
+              No aggressive pop-ups, no adware banners, and no artificial feature crippling during evaluation. Every workstation comes with a generous full-feature trial followed by transparent one-time buyout pricing.
             </p>
           </div>
         </div>
@@ -482,174 +881,39 @@
     </section>
   </main>
 
-  <!-- ========================================================= -->
-  <!-- 6. DISCREET FOOTER (Other Utilities / Labs)               -->
-  <!-- ========================================================= -->
-  <footer id="utilities" class="bg-[#0D1117] border-t border-[#1E293B]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <!-- Discreet Other Utilities Row -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1E293B]/80">
-        <div class="flex items-center gap-2">
-          <span class="text-[11px] font-mono uppercase tracking-wider text-slate-500">Other Utilities (Labs)</span>
+  <footer id="utilities">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-meta">
+          <div style="font-weight:700; color:var(--text); margin-bottom:8px;">XQuant Hub · Xingdu Cai</div>
+          <p>Independent quantitative trading workstation architecture across MetaTrader 5, cTrader, and NinjaTrader 8.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-400">
-          <a href="https://xingdu.gumroad.com/l/reporthub-finance-pro" target="_blank" rel="noopener noreferrer" class="hover:text-slate-200 transition-colors">
-            ReportHub Finance <span class="text-slate-500">· Excel Add-in &amp; Browser PDF/HTML Reports</span>
-          </a>
-          <span class="hidden sm:inline text-slate-700">|</span>
-          <span class="text-slate-400">
-            ReportHub Print <span class="text-slate-500">· Clean Math &amp; Worksheet Printing Utility</span>
-          </span>
+
+        <div class="footer-links">
+          <div class="footer-col">
+            <h5>Ecosystem</h5>
+            <ul>
+              <li><a href="https://www.mql5.com/en/market/product/214993" target="_blank" rel="noopener">MT5 Indicator Hub</a></li>
+              <li><a href="https://www.mql5.com/en/market/product/216274" target="_blank" rel="noopener">MT5 Hub Ultra</a></li>
+              <li><a href="https://xingdu.gumroad.com/" target="_blank" rel="noopener">Gumroad Licensing</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h5>Other Utilities (Labs)</h5>
+            <ul>
+              <li><a href="https://xingdu.gumroad.com/l/reporthub-finance-pro" target="_blank" rel="noopener">ReportHub Finance</a></li>
+              <li><a href="https://xingducai.github.io/" target="_blank" rel="noopener">ReportHub Print</a></li>
+            </ul>
+          </div>
         </div>
       </div>
 
-      <!-- Copyright Line -->
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-        <p>© 2026 Xingdu Cai · XQuant Hub. All rights reserved.</p>
-        <p class="font-mono text-[11px] text-slate-600">xingducai.github.io</p>
+      <div class="footer-bottom mono">
+        <span>© 2026 Xingdu Cai · XQuant Hub</span>
+        <span>Built for clarity, speed, and capital discipline.</span>
       </div>
     </div>
   </footer>
 
-  <!-- ========================================================= -->
-  <!-- INTERACTIVE SPECS / RELEASE NOTES MODAL                   -->
-  <!-- ========================================================= -->
-  <div id="specsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div id="modalBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm modal-backdrop opacity-0"></div>
-    <div id="modalPanel" class="relative w-full max-w-lg rounded-xl bg-[#131722] border border-[#1E293B] shadow-2xl modal-panel opacity-0 scale-95 overflow-hidden">
-      <div class="flex items-center justify-between px-6 py-4 bg-[#0D1117] border-b border-[#1E293B]">
-        <div>
-          <p id="modalBadge" class="text-[10px] font-mono uppercase tracking-widest text-emerald-400">SPECIFICATIONS</p>
-          <h3 id="modalTitle" class="text-lg font-semibold text-white mt-0.5">Title</h3>
-        </div>
-        <button type="button" id="closeModalBtn" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#1E293B] transition-colors" aria-label="Close modal">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div id="modalBody" class="px-6 py-5 text-sm text-slate-300 space-y-4"></div>
-      <div class="px-6 py-4 bg-[#0D1117] border-t border-[#1E293B] flex items-center justify-between">
-        <span id="modalPrice" class="text-xs font-mono text-slate-400"></span>
-        <button type="button" id="closeModalFooterBtn" class="px-4 py-2 rounded-lg bg-[#1E293B] hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors">
-          Close
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function () {
-      const MODAL_DATA = {
-        ctrader: {
-          badge: 'cTRADER 5.x · RELEASE NOTES (b0406)',
-          title: 'XQuant cTrader Workstation Suite',
-          price: '$149 One-Time Buyout · Gumroad',
-          html: `
-            <p class="text-slate-400 leading-relaxed">
-              Full desktop trading workstation built natively for cTrader 5.x. Currently undergoing final store review prep with verified light and dark theme parity.
-            </p>
-            <div class="grid grid-cols-1 gap-2.5">
-              <div class="p-3 rounded-lg bg-[#0D1117] border border-[#1E293B]">
-                <div class="text-xs font-mono text-emerald-400 mb-1">Included Components</div>
-                <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
-                  <li><span class="font-mono text-slate-200">XQuantWorkstation</span> — OrderPad, Watchlist, Macro Calendar, Trade Ledger</li>
-                  <li><span class="font-mono text-slate-200">XQuantTaOverlay</span> — Market structure, SMC, and chart visual layers</li>
-                  <li><span class="font-mono text-slate-200">XQuantTaOsc</span> — Synchronized oscillator &amp; momentum suite</li>
-                </ul>
-              </div>
-              <div class="p-3 rounded-lg bg-[#0D1117] border border-[#1E293B]">
-                <div class="text-xs font-mono text-cyan-400 mb-1">Analytics &amp; Licensing</div>
-                <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
-                  <li>Trade Ledger with Overview, Quant Stats, and zero-axis aligned MFE/MAE</li>
-                  <li>15–30 day full-feature trial before buyout prompt</li>
-                  <li>Gumroad License Key verification with offline-tolerant local caching</li>
-                </ul>
-              </div>
-            </div>
-          `
-        },
-        nt8: {
-          badge: 'NINJATRADER 8 · TECHNICAL SPECS',
-          title: 'XQuant Risk Execution Terminal',
-          price: '$299 One-Time Buyout',
-          html: `
-            <p class="text-slate-400 leading-relaxed">
-              Purpose-built for disciplined futures traders and prop-firm evaluations on NinjaTrader 8.
-            </p>
-            <div class="grid grid-cols-1 gap-2.5">
-              <div class="p-3 rounded-lg bg-[#0D1117] border border-[#1E293B]">
-                <div class="text-xs font-mono text-cyan-400 mb-1">Risk &amp; Guardrails</div>
-                <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
-                  <li>Default <span class="font-mono text-slate-200">1.8 ATR</span> stop-loss calculation (configurable 0.2–5 ATR bounds)</li>
-                  <li><span class="font-mono text-slate-200">±5m</span> pre/post-news order lockout guard</li>
-                  <li>Real-time percentage P&amp;L and daily loss tracking</li>
-                </ul>
-              </div>
-              <div class="p-3 rounded-lg bg-[#0D1117] border border-[#1E293B]">
-                <div class="text-xs font-mono text-emerald-400 mb-1">Execution Workflow</div>
-                <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
-                  <li>Symmetrical TP/SL order placement &amp; chart management</li>
-                  <li>Consistent visual language matching MT5 and cTrader hubs</li>
-                  <li>Status: Currently in review</li>
-                </ul>
-              </div>
-            </div>
-          `
-        }
-      };
-
-      const modal = document.getElementById('specsModal');
-      const backdrop = document.getElementById('modalBackdrop');
-      const panel = document.getElementById('modalPanel');
-      const titleEl = document.getElementById('modalTitle');
-      const badgeEl = document.getElementById('modalBadge');
-      const bodyEl = document.getElementById('modalBody');
-      const priceEl = document.getElementById('modalPrice');
-      const closeBtn = document.getElementById('closeModalBtn');
-      const closeFooterBtn = document.getElementById('closeModalFooterBtn');
-
-      function openModal(key) {
-        const data = MODAL_DATA[key];
-        if (!data) return;
-        badgeEl.textContent = data.badge;
-        titleEl.textContent = data.title;
-        bodyEl.innerHTML = data.html;
-        priceEl.textContent = data.price;
-
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        requestAnimationFrame(() => {
-          backdrop.classList.remove('opacity-0');
-          panel.classList.remove('opacity-0', 'scale-95');
-          panel.classList.add('opacity-100', 'scale-100');
-        });
-      }
-
-      function closeModal() {
-        backdrop.classList.add('opacity-0');
-        panel.classList.remove('opacity-100', 'scale-100');
-        panel.classList.add('opacity-0', 'scale-95');
-        setTimeout(() => {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        }, 200);
-      }
-
-      document.querySelectorAll('[data-modal]').forEach((btn) => {
-        btn.addEventListener('click', () => openModal(btn.getAttribute('data-modal')));
-      });
-
-      closeBtn.addEventListener('click', closeModal);
-      closeFooterBtn.addEventListener('click', closeModal);
-      backdrop.addEventListener('click', closeModal);
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-          closeModal();
-        }
-      });
-    })();
-  </script>
 </body>
 </html>
