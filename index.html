@@ -637,6 +637,8 @@
         <a href="#platforms">Platforms</a>
         <a href="#modules">Core Modules</a>
         <a href="#philosophy">Philosophy</a>
+        <a href="#engineering">Engineering</a>
+        <a href="https://xingducai.github.io/articles/">Articles</a>
         <span class="nav-divider"></span>
         <a href="#utilities" class="nav-util mono">Utilities</a>
       </nav>
@@ -881,7 +883,61 @@
     </section>
   </main>
 
-  <footer id="utilities">
+      <section id="engineering">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker mono">Engineering Notes</div>
+            <h2 class="section-title">Architecture &amp; Performance Deep-Dives</h2>
+          </div>
+        </div>
+
+        <div class="philosophy-grid">
+          <div class="philo-card">
+            <div class="philo-tag mono">MT5 Canvas &middot; 60 FPS</div>
+            <h3>Make MT5 Look Like TradingView Without Lag</h3>
+            <p>Replacing 3&ndash;4 laggy native-object plugins with a Zero-DLL 60 FPS ARGB <code>CCanvas</code>, O(1) lazy loading, and 400+ closed-bar indicators.</p>
+            <p style="margin-top:12px;"><a href="https://xingducai.github.io/articles/mt5-tradingview-style-60fps-canvas.html" style="color:#10B981;font-weight:600;text-decoration:none;">Read Engineering Note &rarr;</a></p>
+          </div>
+
+          <div class="philo-card">
+            <div class="philo-tag mono">cTrader 5.x &middot; IPC Tuning</div>
+            <h3>Cutting <code>algohost</code> Mount Time from 196s to 0.35s</h3>
+            <p>Eliminating cross-process bar-loop RPCs, <code>ColorsChanged</code> re-entrancy storms, and <code>MarketData.GetBarsAsync</code> cold-start UI freezes.</p>
+            <p style="margin-top:12px;"><a href="https://xingducai.github.io/articles/ctrader-5-algohost-ipc-performance-196s-to-035s.html" style="color:#10B981;font-weight:600;text-decoration:none;">Read Engineering Note &rarr;</a></p>
+          </div>
+
+          <div class="philo-card">
+            <div class="philo-tag mono">cTrader Sandbox &middot; Storage</div>
+            <h3><code>AccessRights.None</code> LocalStorage Pitfalls</h3>
+            <p>Preventing silent <code>LocalStorageException</code> data loss via <code>SanitizeKey</code>, FNV-1a 8-hex scoping, <code>Device</code> reload, and <code>INIT:1/PARAMS:1</code> states.</p>
+            <p style="margin-top:12px;"><a href="https://xingducai.github.io/articles/ctrader-accessrights-none-localstorage-persistence-pitfalls.html" style="color:#10B981;font-weight:600;text-decoration:none;">Read Engineering Note &rarr;</a></p>
+          </div>
+
+          <div class="philo-card">
+            <div class="philo-tag mono">MT5 / NT8 / cTrader</div>
+            <h3>Account-Isolated Config &amp; 3-Tier Recovery</h3>
+            <p>Composite <code>Broker_Account</code> keys, MQL5 <code>ChartID</code> GV hash sentinels for <code>REASON_ACCOUNT</code>, NT8 <code>.tmp &rarr; Copy</code> atomic writes, and Clear-All isolation.</p>
+            <p style="margin-top:12px;"><a href="https://xingducai.github.io/articles/multi-platform-account-config-isolation-3-tier-recovery.html" style="color:#10B981;font-weight:600;text-decoration:none;">Read Engineering Note &rarr;</a></p>
+          </div>
+
+          <div class="philo-card">
+            <div class="philo-tag mono">Full-Stack Architecture</div>
+            <h3>400+ Registry, Direct2D, TrueRisk &amp; 1m MFE/MAE</h3>
+            <p>Inside <code>CTaRegistry</code> &amp; <code>PlotPool</code> reuse, NT8 Direct2D GPU rendering, cTrader framed split, ATR TrueRisk sizing, and FIFO 1m excursion audits.</p>
+            <p style="margin-top:12px;"><a href="https://xingducai.github.io/articles/xquant-unified-quant-architecture-ta-hub-truerisk-mfe-mae.html" style="color:#10B981;font-weight:600;text-decoration:none;">Read Engineering Note &rarr;</a></p>
+          </div>
+
+          <div class="philo-card">
+            <div class="philo-tag mono">Technical Archive</div>
+            <h3>Browse All Engineering Notes &amp; Benchmarks</h3>
+            <p>Explore the full cross-platform technical archive, MT5 400-module zero-repaint benchmarks, and local-first software engineering notes.</p>
+            <p style="margin-top:12px;"><a href="https://xingducai.github.io/articles/" style="color:#10B981;font-weight:600;text-decoration:none;">Open Article Hub &rarr;</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+<footer id="utilities">
     <div class="container">
       <div class="footer-inner">
         <div class="footer-meta">
@@ -896,6 +952,7 @@
               <li><a href="https://www.mql5.com/en/market/product/214993" target="_blank" rel="noopener">MT5 Indicator Hub</a></li>
               <li><a href="https://www.mql5.com/en/market/product/216274" target="_blank" rel="noopener">MT5 Hub Ultra</a></li>
               <li><a href="https://xingdu.gumroad.com/" target="_blank" rel="noopener">Gumroad Licensing</a></li>
+              <li><a href="https://xingducai.github.io/articles/">Engineering Notes</a></li>
             </ul>
           </div>
           <div class="footer-col">
