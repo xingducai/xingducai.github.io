@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>cTrader 5.x Plugin Performance Deep Dive: Cutting algohost Mount Time from 196s to 0.35s — Xingdu Cai</title>
+<meta name="description" content="How XQuant cut cTrader 5.x AccessRights.None plugin mount latency from 196s to 0.35s and single-chart attach from 42,983ms to 326–464ms by eliminating algohost IPC loops, ColorsChanged re-entrancy, and MarketData.GetBarsAsync cold-start stalls."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/ctrader-5-algohost-ipc-performance-196s-to-035s.html"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="cTrader 5.x Plugin Performance Deep Dive: Cutting algohost Mount Time from 196s to 0.35s"/>
+<meta property="og:description" content="Eliminating cross-process IPC amplification, ColorsChanged re-entrancy storms, and MarketData.GetBarsAsync synchronous cold-start stalls in cTrader 5.10+."/>
+<meta property="og:url" content="https://xingducai.github.io/articles/ctrader-5-algohost-ipc-performance-196s-to-035s.html"/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"cTrader 5.x Plugin Performance Deep Dive: Cutting algohost Mount Time from 196s to 0.35s","datePublished":"2026-12-27","author":{"@type":"Person","name":"Xingdu Cai"},"about":["cTrader 5.x","algohost IPC","MarketData.GetBarsAsync","AccessRights.None","XQuant Suite"],"mainEntityOfPage":"https://xingducai.github.io/articles/ctrader-5-algohost-ipc-performance-196s-to-035s.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why does a cTrader 5.x plugin freeze during startup even when using MarketData.GetBarsAsync?","acceptedAnswer":{"@type":"Answer","text":"In cTrader 5.x, plugins run inside an isolated algohost child process. Empirically, calling MarketData.GetBarsAsync on an unopened symbol still blocks the UI/plugin main thread synchronously for 2 to 14 seconds on cold pull—and up to a 60-second timeout for invalid symbols—while cAlgo.API forbids calling Symbols inside Task.Run background threads."}},{"@type":"Question","name":"Why do loops reading Chart.Bars.OpenTimes[i] cause massive latency in cTrader 5.x?","acceptedAnswer":{"@type":"Answer","text":"Because plugins execute out-of-process in algohost, every indexed property access inside a loop crosses the process boundary via synchronous IPC. Caching bar timestamps, highs, and lows into local primitive arrays (tb.T, tb.H, tb.L) once before computation eliminates tens of thousands of RPC round-trips."}},{"@type":"Question","name":"How do you stop ColorsChanged and SizeChanged from cascading during cTrader chart mount?","acceptedAnswer":{"@type":"Answer","text":"Guard chart attachment with a re-entrancy lock (_attachingChart) and separate main-chart and sub-chart rendering into async/framed passes. In XQuant benchmarks, blocking re-entrant event storms dropped theme refresh latency from 41,455ms down to 1ms."}},{"@type":"Question","name":"What should a plugin do when ChartManager.ActiveFrame is null on cold start?","acceptedAnswer":{"@type":"Answer","text":"Resolve the initial chart through a 4-tier fallback chain: ChartManager.ActiveFrame, then ActiveChartContainer.SelectedFrame, then MainChartContainer.SelectedFrame, and finally iterating ChartManager frames directly instead of stalling until ActiveFrame populates."}}]}</script>
+<meta name="rh:series" content="XQuant Suite"/>
+<meta name="rh:tag" content="cTrader 5.x IPC &amp; Performance · 8 min read"/>
+<meta name="rh:date" content="2026-12-27"/>
+</head>
+<body>
+<header><div class="wrap"><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/"><span class="brand-sq">XC</span><span>XINGDU CAI</span></a>
+  <div class="nav-r">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/articles/">Articles</a>
+    <a href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant NT8</a>
+    <a class="nav-cta" href="https://xingducai.github.io/articles/">All Notes &rarr;</a>
+  </div>
+</div></div></header>
+
+<section class="hero-band"><div class="wrap">
+  <div class="crumb"><a href="https://xingducai.github.io/articles/">&larr; Back to Engineering Notes</a><span>DEC 2026 &middot; XQUANT SUITE &middot; CTRADER 5.X &middot; 8 MIN READ</span></div>
+  <h1>cTrader 5.x Plugin Performance Deep Dive: Cutting <code>algohost</code> Mount Time from 196s to 0.35s</h1>
+  <p class="lead">In cTrader 5.10+ under <code>AccessRights.None</code>, plugins run in an isolated <code>algohost</code> process where innocent property loops, re-entrant chart events, and "async" market data calls quietly compound into multi-minute UI freezes. Here is the exact profiling breakdown and zero-stall architecture used in XQuant.</p>
+</div></section>
+
+<main class="wrap"><div class="layout"><article>
+  <div class="toc-bar">
+    <a href="#s1">1. Benchmark Summary</a>
+    <a href="#s2">2. algohost IPC &amp; Re-entrancy</a>
+    <a href="#s3">3. The GetBarsAsync Trap</a>
+    <a href="#s4">4. Zero-Stall Architecture</a>
+    <a href="#s5">5. ActiveFrame Fallback</a>
+    <a href="#s6">6. Checklist &amp; FAQ</a>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">Total Mount Time</div><div class="kpi-v">196s &rarr; 0.35s</div></div>
+    <div class="kpi"><div class="kpi-l">Single Chart Attach</div><div class="kpi-v">42,983ms &rarr; 326ms</div></div>
+    <div class="kpi"><div class="kpi-l">Theme Refresh Cost</div><div class="kpi-v">41,455ms &rarr; 1ms</div></div>
+    <div class="kpi"><div class="kpi-l">Regular Tick Refresh</div><div class="kpi-v">8&ndash;80ms</div></div>
+  </div>
+
+  <h2 id="s1">1. Root Cause Summary &amp; Measured Benchmarks</h2>
+  <p><strong>TL;DR:</strong> A 196-second cTrader 5.x plugin startup freeze is rarely caused by heavy indicator math—it is caused by cross-process IPC amplification inside <code>algohost</code>, re-entrant <code>ColorsChanged</code>/<code>SizeChanged</code> storms, and synchronous cold-start stalls inside <code>MarketData.GetBarsAsync</code> and <code>Symbols.GetSymbol</code>. Eliminating loop RPCs, locking attachment re-entrancy, and deferring unopened Watchlist symbol pulls reduced XQuant's full mount time from <strong>~196s to ~0.35s</strong> and single-chart attach time from <strong>42,983ms to 326&ndash;464ms</strong>.</p>
+
+  <table>
+    <thead><tr><th>Execution Phase</th><th>Before Optimization</th><th>After Optimization</th><th>Primary Engineering Fix</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Full Workspace Mount</strong></td><td>~196,000 ms</td><td><strong>~350 ms</strong></td><td>Skeleton-first render + zero cold symbol pulls</td></tr>
+      <tr><td><strong>Single Chart Attach (Total)</strong></td><td>42,983 ms</td><td><strong>326&ndash;464 ms</strong></td><td>Local bar arrays + framed main/sub-chart split</td></tr>
+      <tr><td><strong>Theme Refresh During Attach</strong></td><td>41,455 ms</td><td><strong>1 ms</strong></td><td><code>_attachingChart</code> re-entrancy guard</td></tr>
+      <tr><td><strong>Main-Chart Indicator Pass</strong></td><td>IPC loop bound</td><td><strong>25 ms</strong></td><td><code>tb.T / tb.H / tb.L</code> primitive array cache</td></tr>
+      <tr><td><strong>Sub-Chart Indicator Pass</strong></td><td>Synchronous UI block</td><td><strong>96 ms</strong></td><td>Main/sub-chart separated async/framed rendering</td></tr>
+      <tr><td><strong>Regular Refresh Loop</strong></td><td>Full history scans</td><td><strong>8&ndash;80 ms</strong></td><td><code>History</code> count cache for <code>GetTodayNetPnl</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="s2">2. Cross-Process <code>algohost</code> IPC Amplification &amp; Event Re-entrancy</h2>
+  <p><strong>Conclusion:</strong> Because cTrader 5.x isolates plugins inside a separate <code>algohost</code> child process, every indexed read on <code>Chart.Bars.OpenTimes[i]</code> crosses a process boundary synchronously, while unguarded <code>ColorsChanged</code> and <code>SizeChanged</code> callbacks trigger cascading theme rebuilds that consumed <strong>41,455ms</strong> of a single 42,983ms chart attach.</p>
+  <p>On an in-process charting engine, indexing a bar series inside a loop costs nanoseconds. Across <code>algohost</code>, iterating over thousands of bars and reading <code>OpenTimes[i]</code>, <code>HighPrices[i]</code>, and <code>LowPrices[i]</code> multiplies into tens of thousands of synchronous RPC round-trips. Worse, attaching UI controls and chart indicators mutates layout state, causing cTrader to fire <code>ColorsChanged</code> and <code>SizeChanged</code> mid-initialization—re-entering the attach handler before the first pass finishes.</p>
+  <p>The fix requires two strict invariants: first, snapshot bar series into local primitive arrays (<code>tb.T</code>, <code>tb.H</code>, <code>tb.L</code>) before any indicator loop runs; second, wrap chart mounting in an <code>_attachingChart</code> re-entrancy lock and decouple main-chart indicator painting (<code>25ms</code>) from sub-chart framed rendering (<code>96ms</code>).</p>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">private bool _attachingChart;
+
+private void AttachChartSafe(Chart chart)
+{
+    if (_attachingChart || chart == null) return;
+    _attachingChart = true;
+    try
+    {
+        // 1. Apply theme once without re-entrant ColorsChanged/SizeChanged storms (~1ms)
+        ApplyThemeOnce(chart);
+
+        // 2. Snapshot Chart.Bars into local primitive arrays to stop algohost IPC loops
+        var bars = chart.Bars;
+        int count = bars.Count;
+        var tb = new BarSnapshot(count);
+        for (int i = 0; i &lt; count; i++)
+        {
+            tb.T[i] = bars.OpenTimes[i];
+            tb.H[i] = bars.HighPrices[i];
+            tb.L[i] = bars.LowPrices[i];
+        }
+
+        // 3. Render main-chart overlays (~25ms), then schedule sub-chart frame (~96ms)
+        RenderMainChartIndicators(chart, tb);
+        ScheduleSubChartFramedRender(chart, tb);
+    }
+    finally
+    {
+        _attachingChart = false;
+    }
+}</code></pre>
+
+  <h2 id="s3">3. The <code>MarketData.GetBarsAsync</code> &amp; <code>Symbols.GetSymbol</code> Cold-Start Blocking Trap</h2>
+  <p><strong>Conclusion:</strong> Despite its async signature, <code>MarketData.GetBarsAsync</code> blocks the cTrader plugin main thread synchronously for <strong>2&ndash;14 seconds</strong> when cold-pulling an unopened symbol—and up to a <strong>60-second timeout</strong> on invalid symbols—while <code>cAlgo.API</code> throws cross-thread exceptions if you attempt to call <code>Symbols</code> inside <code>Task.Run</code>.</p>
+  <p>When building a multi-symbol Watchlist or TrueRisk OrderPad panel, the intuitive approach is to loop through Watchlist symbols at startup and call <code>Symbols.GetSymbol</code> or <code>MarketData.GetBarsAsync</code> in the background to populate daily change and ATR baselines. In practice, cTrader 5.x serializes cold symbol metadata and historical bar bootstrap onto the plugin dispatcher thread. If a workspace Watchlist holds 15&ndash;20 unopened symbols (or even a single delisted/invalid broker symbol), startup immediately stalls to ~196 seconds.</p>
+  <p>Because <code>Task.Run(() =&gt; Symbols.GetSymbol(...))</code> is illegal under <code>cAlgo.API</code> thread-affinity rules, you cannot offload cold pulls to a worker thread pool. The only zero-stall solution is to <strong>never cold-pull unopened symbols automatically on startup</strong>.</p>
+
+  <h2 id="s4">4. Zero-Stall Architecture: Skeleton-First Render &amp; Free Data Harvesting</h2>
+  <p><strong>Conclusion:</strong> To hold startup around <strong>~0.35s</strong> and regular refreshes at <strong>8&ndash;80ms</strong>, XQuant renders its UI skeleton immediately from local cache, harvests already-materialized <code>Symbol</code> and baseline data for free from open charts and active orders, and gates unopened Watchlist symbol pulls behind an explicit user-triggered queue button (<code>↻</code>).</p>
+  <ul>
+    <li><strong>Phase 1 — Instant Skeleton (~0.35s):</strong> Render the top control bar, main/sub-chart indicator layers, TrueRisk OrderPad skeleton, and cached Watchlist symbol names immediately without waiting for any remote market data fetch.</li>
+    <li><strong>Phase 2 — Zero-Cost Harvesting:</strong> Traverse every open <code>ChartFrame</code> in <code>ChartManager</code> alongside <code>Positions</code> and <code>PendingOrders</code>. Symbols that already have open charts or active exposure are materialized in memory—giving you live quotes and intraday/previous-close baselines at zero cold-pull cost.</li>
+    <li><strong>Phase 3 — Explicit Queue Sync (<code>↻</code>):</strong> Unopened Watchlist instruments render cleanly as <code>- / --</code> placeholders by default. When a trader wants quotes for closed symbols, clicking the Watchlist header's manual sync button (<code>↻</code>) processes the queue deliberately on user intent rather than hijacking terminal boot.</li>
+    <li><strong>Phase 4 — <code>History</code> Count Caching:</strong> Calculating <code>GetTodayNetPnl</code> by scanning the full <code>History</code> collection on every tick degrades UI responsiveness. Caching the <code>History.Count</code> watermark and recomputing only when closed-trade count changes keeps routine refresh cycles strictly within <strong>8&ndash;80ms</strong>.</li>
+  </ul>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">private int _lastHistoryCount = -1;
+private double _cachedTodayNetPnl;
+
+private void HarvestLoadedSymbolsZeroCost(Dictionary&lt;string, Symbol&gt; readySymbols)
+{
+    foreach (var frame in ChartManager)
+        if (frame is ChartFrame cf &amp;&amp; cf.Chart?.Symbol != null)
+            readySymbols[cf.Chart.Symbol.Name] = cf.Chart.Symbol;
+
+    foreach (var pos in Positions)
+        if (pos.Symbol != null) readySymbols[pos.Symbol.Name] = pos.Symbol;
+
+    foreach (var ord in PendingOrders)
+        if (ord.Symbol != null) readySymbols[ord.Symbol.Name] = ord.Symbol;
+}
+
+private double GetTodayNetPnlFast(DateTime utcTodayStart)
+{
+    int currentCount = History.Count;
+    if (currentCount == _lastHistoryCount) return _cachedTodayNetPnl;
+
+    double net = 0;
+    for (int i = currentCount - 1; i &gt;= 0; i--)
+    {
+        var trade = History[i];
+        if (trade.ClosingTime &lt; utcTodayStart) break;
+        net += trade.NetProfit;
+    }
+    _lastHistoryCount = currentCount;
+    _cachedTodayNetPnl = net;
+    return net;
+}</code></pre>
+
+  <h2 id="s5">5. Cold-Start First-Chart Resolution When <code>ActiveFrame</code> Is <code>null</code></h2>
+  <p><strong>Conclusion:</strong> During cold workspace connection in cTrader 5.x, <code>ChartManager.ActiveFrame</code> frequently returns <code>null</code> before focus settles; resolving through a 4-tier container fallback chain captures the primary chart immediately without polling delays.</p>
+  <p>If your plugin attaches on terminal launch and blindly returns early whenever <code>ChartManager.ActiveFrame == null</code>, indicators and panels can remain blank until the user manually clicks a chart tab. Instead, resolve the target frame deterministically across cTrader's container hierarchy:</p>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">private ChartFrame ResolveInitialChartFrame()
+{
+    if (ChartManager.ActiveFrame is ChartFrame active)
+        return active;
+
+    if (ChartManager.ActiveChartContainer?.SelectedFrame is ChartFrame activeSel)
+        return activeSel;
+
+    if (ChartManager.MainChartContainer?.SelectedFrame is ChartFrame mainSel)
+        return mainSel;
+
+    foreach (var frame in ChartManager)
+        if (frame is ChartFrame fallback)
+            return fallback;
+
+    return null;
+}</code></pre>
+
+  <h2 id="s6">6. cTrader 5.x Performance Checklist &amp; Developer FAQ</h2>
+  <table>
+    <thead><tr><th>Audit Check</th><th>Target Standard</th></tr></thead>
+    <tbody>
+      <tr><td>No indexed <code>Chart.Bars.*[i]</code> inside indicator loops</td><td>Snapshot to local primitive arrays (<code>tb.T/H/L</code>) once per pass</td></tr>
+      <tr><td>Re-entrancy protection on <code>ColorsChanged</code> / <code>SizeChanged</code></td><td>Guard with <code>_attachingChart</code> + framed main/sub-chart split</td></tr>
+      <tr><td>Zero automatic cold pulls for unopened Watchlist symbols</td><td>Harvest open <code>ChartFrame</code>/<code>Positions</code>/<code>PendingOrders</code>; manual <code>↻</code> sync</td></tr>
+      <tr><td><code>History</code> scan amortized on UI ticks</td><td>Cache by <code>History.Count</code> inside <code>GetTodayNetPnl</code> (8&ndash;80ms refresh)</td></tr>
+      <tr><td>Safe cold-start chart discovery</td><td>4-tier fallback from <code>ActiveFrame</code> down to <code>ChartManager</code> iteration</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Frequently Asked Questions</h3>
+  <p><strong>Q: Does <code>MarketData.GetBarsAsync</code> really block the UI thread in cTrader 5.x?</strong><br/>Yes. In our profiling under <code>AccessRights.None</code>, cold-loading an unopened symbol via <code>MarketData.GetBarsAsync</code> synchronously stalled the plugin thread for 2&ndash;14 seconds, and querying an invalid symbol blocked up to the 60-second timeout.</p>
+  <p><strong>Q: Why not move <code>Symbols.GetSymbol</code> into <code>Task.Run</code>?</strong><br/><code>cAlgo.API</code> enforces strict thread affinity on market metadata objects; invoking <code>Symbols</code> from a background thread pool thread triggers cross-thread exceptions.</p>
+  <p><strong>Q: What makes <code>tb.T / tb.H / tb.L</code> caching so effective?</strong><br/>In cTrader 5.x's <code>algohost</code> model, every cross-process property getter carries IPC serialization overhead. Moving data into managed primitive arrays trades O(N) IPC calls for a single pass, cutting main-chart indicator execution to ~25ms.</p>
+
+  <div class="cta">
+    <div>
+      <h3>Explore the XQuant Multi-Platform Architecture</h3>
+      <p>Unified technical analysis (400+ indicators), TrueRisk sizing, and 1m MFE/MAE execution auditing across MT5, NinjaTrader 8, and cTrader 5.10+.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant Workstation &rarr;</a>
+      <a class="btn btn-o" href="https://github.com/xingducai/XQuant-MT5-400-Indicator-Benchmark">MT5 Benchmarks</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/articles/">&larr; All Engineering Notes</a>
+    <a href="https://xingducai.github.io/articles/ctrader-accessrights-none-localstorage-persistence-pitfalls.html">Next: cTrader AccessRights.None LocalStorage &rarr;</a>
+  </div>
+</article></div></main>
+
+<footer><div class="wrap"><div class="ft">
+  <span>&copy; 2026 Xingdu Cai &middot; Independent Software Publisher</span>
+  <div>
+    <a href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant Suite</a>
+    <a href="https://xingducai.github.io/articles/">Articles</a>
+    <a href="mailto:g19866997794@gmail.com">Contact</a>
+  </div>
+</div></div></footer>
+</body>
+</html>

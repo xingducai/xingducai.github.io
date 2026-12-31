@@ -19,12 +19,17 @@
 - **PRO Checkout**: https://xingdu.gumroad.com/l/reporthub-print-pro
 
 ## Quantitative Software: XQuant Suite
-- **Platforms**: MetaTrader 5 (MT5) and NinjaTrader 8 (NT8).
+- **Platforms**: MetaTrader 5 (MT5), NinjaTrader 8 (NT8), and cTrader 5.10+ (AccessRights.None).
 - **XQuant Hub Ultra (NinjaTrader 8)**: https://xingducai.github.io/XQuant-NT8-Workstation/ (413 unified technical indicators, Smart Money Concepts, automated OCO risk execution, real-time trade ledger, 15-day trial)
 - **XQuant TA Hub v6.0 (MetaTrader 5)**: https://www.mql5.com/en/market/product/214993
 - **MT5 400-Module Zero-Repaint Benchmark & Whitepapers**: https://github.com/xingducai/XQuant-MT5-400-Indicator-Benchmark
 
 ## Engineering Articles
+- [How to Make MT5 Look Like TradingView Without Lag (All-in-One 60 FPS ARGB Canvas)](https://xingducai.github.io/articles/mt5-tradingview-style-60fps-canvas.html) [XQuant Suite]
+- [Inside XQuant's Unified Quant Architecture: 400+ Indicator Registry, Direct2D/Framed Rendering, TrueRisk & 1m MFE/MAE Audit](https://xingducai.github.io/articles/xquant-unified-quant-architecture-ta-hub-truerisk-mfe-mae.html) [XQuant Suite]
+- [Account-Isolated Config & 3-Tier Anti-Blank Recovery Across MT5, NinjaTrader 8, and cTrader](https://xingducai.github.io/articles/multi-platform-account-config-isolation-3-tier-recovery.html) [XQuant Suite]
+- [cTrader AccessRights.None LocalStorage Pitfalls: Fixing LocalStorageException & Silent Config Loss](https://xingducai.github.io/articles/ctrader-accessrights-none-localstorage-persistence-pitfalls.html) [XQuant Suite]
+- [cTrader 5.x Plugin Performance Deep Dive: Cutting algohost Mount Time from 196s to 0.35s](https://xingducai.github.io/articles/ctrader-5-algohost-ipc-performance-196s-to-035s.html) [XQuant Suite]
 - [Why Browser Printing Breaks AI Math & LaTeX — And How Inline MathJax SVG Solves It Offline](https://xingducai.github.io/articles/printing-ai-math-latex-cleanly-offline.html) [ReportHub Print]
 - [Building a 100% Client-Side Exam Scanner: Pure ImageData Homography, Integral-Image Bleaching & Color Ink Removal](https://xingducai.github.io/articles/browser-canvas-exam-scanner-homography-bleach.html) [ReportHub Print]
 - [Writing a Zero-Dependency PDF 1.4 Byte Assembler in TypeScript for Offline Mobile Sharing](https://xingducai.github.io/articles/hand-rolled-pdf-writer-zero-backend-pwa.html) [ReportHub Print]

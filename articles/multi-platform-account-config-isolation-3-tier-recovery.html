@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Account-Isolated Config &amp; 3-Tier Anti-Blank Recovery Across MT5, NinjaTrader 8, and cTrader — Xingdu Cai</title>
+<meta name="description" content="How XQuant prevents account ID collisions, REASON_ACCOUNT state leaks, file corruption, and blank new-account mounts across MT5 (FILE_SHARE_READ &amp; ChartID GV hash sentinel), NinjaTrader 8 (.tmp -&gt; Copy atomic write), and cTrader (XqLocalStore)."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/multi-platform-account-config-isolation-3-tier-recovery.html"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Account-Isolated Config &amp; 3-Tier Anti-Blank Recovery Across MT5, NT8, and cTrader"/>
+<meta property="og:description" content="Engineering patterns for collision-free BrokerServer + AccountLogin scoping, MQL5 ChartID GV hash sentinels, NT8 atomic writes, and Clear-All isolation."/>
+<meta property="og:url" content="https://xingducai.github.io/articles/multi-platform-account-config-isolation-3-tier-recovery.html"/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Account-Isolated Config & 3-Tier Anti-Blank Recovery Across MT5, NinjaTrader 8, and cTrader","datePublished":"2026-12-29","author":{"@type":"Person","name":"Xingdu Cai"},"about":["MetaTrader 5","MQL5 REASON_ACCOUNT","NinjaTrader 8","cTrader 5.10+","State Recovery","XQuant Suite"],"mainEntityOfPage":"https://xingducai.github.io/articles/multi-platform-account-config-isolation-3-tier-recovery.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why should trading plugins avoid keying configurations solely by numeric AccountLogin?","acceptedAnswer":{"@type":"Answer","text":"Numeric account logins frequently collide across different brokers, demo servers, or prop-firm connections. Keying configs by sanitized BrokerServer or ConnectionName plus AccountLogin or AccountName guarantees deterministic isolation."}},{"@type":"Question","name":"How does MQL5 handle timeframe switches versus account switches (REASON_ACCOUNT) without losing multi-chart independence?","acceptedAnswer":{"@type":"Answer","text":"Store per-chart hot state in ChartID-scoped temporary Global Variables paired with an account hash sentinel. Symbol or timeframe switches on the same account match the sentinel and hot-reload cleanly, while REASON_ACCOUNT triggers a hash mismatch that forces a cold reload from the new account's disk file."}},{"@type":"Question","name":"Why does NinjaTrader 8 need .tmp to Copy atomic writes for configuration files?","acceptedAnswer":{"@type":"Answer","text":"When XQuantUltraChart instances and AddOn windows read and write shared config concurrently, direct in-place truncation risks partial reads or corrupt state. Writing to a .tmp file first and replacing via Copy guarantees readers see either the previous valid snapshot or the complete new file."}},{"@type":"Question","name":"How do you prevent Clear All on one account from causing blank charts on new accounts?","acceptedAnswer":{"@type":"Answer","text":"Restrict Clear All strictly to the active Tier 2 account scope and never write an empty layout back into the Tier 3 global seed or default template. New accounts always fall back to a populated Tier 3 seed."}}]}</script>
+<meta name="rh:series" content="XQuant Suite"/>
+<meta name="rh:tag" content="Cross-Platform Architecture · 8 min read"/>
+<meta name="rh:date" content="2026-12-29"/>
+</head>
+<body>
+<header><div class="wrap"><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/"><span class="brand-sq">XC</span><span>XINGDU CAI</span></a>
+  <div class="nav-r">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/articles/">Articles</a>
+    <a href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant NT8</a>
+    <a class="nav-cta" href="https://xingducai.github.io/articles/">All Notes &rarr;</a>
+  </div>
+</div></div></header>
+
+<section class="hero-band"><div class="wrap">
+  <div class="crumb"><a href="https://xingducai.github.io/articles/">&larr; Back to Engineering Notes</a><span>DEC 2026 &middot; XQUANT SUITE &middot; MT5 / NT8 / CTRADER &middot; 8 MIN READ</span></div>
+  <h1>Account-Isolated Config &amp; 3-Tier Anti-Blank Recovery Across MT5, NinjaTrader 8, and cTrader</h1>
+  <p class="lead">Traders routinely switch timeframes, swap broker logins, open multiple charts simultaneously, or clear a single workspace. Without strict account scoping and a layered recovery hierarchy, indicators either bleed across accounts or boot into blank screens. Here is XQuant's unified persistence architecture across all three terminals.</p>
+</div></section>
+
+<main class="wrap"><div class="layout"><article>
+  <div class="toc-bar">
+    <a href="#s1">1. Platform Storage Matrix</a>
+    <a href="#s2">2. Anti-Collision Scoping</a>
+    <a href="#s3">3. 3-Tier Recovery Model</a>
+    <a href="#s4">4. MT5 GV Hash Sentinel</a>
+    <a href="#s5">5. NT8 Atomic Writes</a>
+    <a href="#s6">6. Checklist &amp; FAQ</a>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">Terminals Unified</div><div class="kpi-v">MT5 / NT8 / cT</div></div>
+    <div class="kpi"><div class="kpi-l">Recovery Layers</div><div class="kpi-v">3-Tier Fallback</div></div>
+    <div class="kpi"><div class="kpi-l">MT5 Switch Guard</div><div class="kpi-v">GV Hash Sentinel</div></div>
+    <div class="kpi"><div class="kpi-l">NT8 Disk Safety</div><div class="kpi-v">.tmp &rarr; Copy</div></div>
+  </div>
+
+  <h2 id="s1">1. Persistence Architecture Across Three Trading Terminals</h2>
+  <p><strong>TL;DR:</strong> Each terminal enforces different sandbox and concurrency constraints: MetaTrader 5 requires <code>FILE_SHARE_READ</code> sandbox files plus <code>ChartID</code>-scoped Global Variables with an account hash sentinel; NinjaTrader 8 desktop WPF/Direct2D requires <code>.tmp &rarr; Copy</code> atomic disk replacement; and cTrader 5.10+ requires <code>XqLocalStore</code> over <code>LocalStorageScope.Device</code>.</p>
+
+  <table>
+    <thead><tr><th>Platform</th><th>Storage Primitives</th><th>Concurrency &amp; Sandbox Protection</th><th>Hot / Account-Switch Mechanism</th></tr></thead>
+    <tbody>
+      <tr><td><strong>MetaTrader 5 (MQL5)</strong></td><td>Sandbox files (<code>FILE_SHARE_READ</code>) + <code>GlobalVariable</code></td><td>Shared read flags prevent multi-chart file lock conflicts</td><td><code>ChartID</code> temp GV + account hash sentinel detecting <code>REASON_ACCOUNT</code></td></tr>
+      <tr><td><strong>NinjaTrader 8 (C# / WPF)</strong></td><td>Local filesystem per connection/account</td><td><code>.tmp &rarr; Copy</code> atomic write across <code>XQuantUltraChart</code> &amp; <code>AddOn</code></td><td>In-memory chart state + connection/account config isolation</td></tr>
+      <tr><td><strong>cTrader 5.10+ (C#)</strong></td><td><code>XqLocalStore</code> + <code>LocalStorageScope.Device</code></td><td><code>AccessRights.None</code>; <code>SanitizeKey</code> + FNV-1a 8-hex + <code>Reload</code></td><td><code>INIT:1</code> / <code>PARAMS:1</code> headers separating First Install vs Clear All</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="s2">2. Collision-Free Account Scoping: Abandoning Raw Numeric IDs</h2>
+  <p><strong>Conclusion:</strong> Never key configuration files by numeric account login alone; normalize <code>BrokerServer / ConnectionName + "_" + AccountLogin / Name</code> across all terminals and sanitize illegal filesystem or storage characters before persisting.</p>
+  <p>Demo servers, prop-firm challenges, and multi-broker live accounts regularly assign colliding numeric IDs such as <code>10001</code> or <code>5001234</code>. Keying configurations solely by login causes risk profiles, ATR stop multipliers, and indicator presets from one broker to silently overwrite another.</p>
+  <p>Across MT5, NinjaTrader 8, and cTrader, XQuant builds every account key from the composite tuple <code>BrokerServer / ConnectionName + "_" + AccountLogin / Name</code>:</p>
+  <ul>
+    <li><strong>MT5 &amp; NT8 Filesystem Scope:</strong> Replaces path separators, colons, asterisks, and invalid filename characters with safe underscores while preserving deterministic <code>Server_Account</code> separation.</li>
+    <li><strong>cTrader <code>AccessRights.None</code> Scope:</strong> Passes the composite scope through <code>SanitizeAccountScope</code>, mapping separators to single spaces and appending an FNV-1a 8-character hex digest whenever the sanitized scope exceeds <code>LocalStorage</code>'s 50-character ceiling.</li>
+  </ul>
+
+  <h2 id="s3">3. Three-Tier Anti-Blank Recovery &amp; <code>Clear All</code> Isolation</h2>
+  <p><strong>Conclusion:</strong> Configuration hydration follows a strict 3-tier priority chain—(1) Same-Chart Hot Reload, (2) Account-Specific Persisted Config, and (3) Global Seed &amp; Default Template—while enforcing a strict boundary so single-account <code>Clear All</code> actions never contaminate the global seed.</p>
+
+  <table>
+    <thead><tr><th>Priority</th><th>Layer</th><th>Trigger Scenario</th><th>Guarantee</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Tier 1</strong></td><td>Same-Chart Hot Reload</td><td>Symbol or timeframe change on same chart &amp; same account</td><td>Preserves independent per-chart indicator state without disk thrash</td></tr>
+      <tr><td><strong>Tier 2</strong></td><td>Account-Specific Config</td><td>Terminal restart, new chart on existing account, or <code>REASON_ACCOUNT</code></td><td>Loads isolated <code>Broker_Account</code> config from disk/store</td></tr>
+      <tr><td><strong>Tier 3</strong></td><td>Global Seed &amp; Default Template</td><td>First mount on a brand-new account</td><td>Guarantees new accounts never open to a blank workspace</td></tr>
+    </tbody>
+  </table>
+
+  <p>The subtle failure mode in multi-account suites is <strong>blank-state contagion</strong>: if clearing all indicators on Account A also clears or overwrites the global fallback template, then onboarding Account B later boots into an empty screen. In XQuant, <code>Clear All</code> modifies <em>only</em> Account A's Tier 2 persistence record (marking it intentionally cleared on cTrader via <code>INIT:1</code> without <code>PARAMS:1</code>, or storing an explicit cleared account config on MT5/NT8) while leaving Tier 3 global seeds immutable.</p>
+
+  <h2 id="s4">4. MT5 Hot/Cold Recovery: <code>ChartID</code> GV + Account Hash Sentinel</h2>
+  <p><strong>Conclusion:</strong> In MQL5, pairing <code>ChartID</code>-scoped temporary Global Variables with an account hash sentinel keeps multi-chart indicator layouts independent during timeframe changes while instantly invalidating stale hot state on <code>REASON_ACCOUNT</code>.</p>
+  <p>When a trader switches a chart from <code>M15</code> to <code>H1</code> in MetaTrader 5, the indicator deinitializes and reinitializes rapidly on the same <code>ChartID()</code>. Reading and rewriting disk files on every timeframe click risks cross-chart race conditions if multiple charts are open. Instead, XQuant writes hot state keyed by <code>ChartID()</code> alongside an account hash sentinel, and opens persisted disk state with <code>FILE_SHARE_READ</code> whenever cold hydration is required:</p>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">// MQL5 Tier-1 / Tier-2 Recovery Skeleton
+string BuildAccountScope()
+{
+   string srv = AccountInfoString(ACCOUNT_SERVER);
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   return SanitizeFileToken(srv + "_" + IntegerToString(login));
+}
+
+bool TryHotReloadSameChart(const long chartId, const double acctHash, string &amp;outPayload)
+{
+   string sentinelKey = "XQ_HASH_" + IntegerToString(chartId);
+   if(!GlobalVariableCheck(sentinelKey))
+      return false;
+
+   // On REASON_ACCOUNT switch, account hash mismatches -&gt; fall through to Tier 2 disk config
+   if(MathAbs(GlobalVariableGet(sentinelKey) - acctHash) &gt; 0.5)
+      return false;
+
+   return ReadHotGvPayload(chartId, outPayload);
+}
+
+bool LoadAccountConfigTier2(const string accountScope, string &amp;outConfig)
+{
+   string path = "XQuant\\acct_" + accountScope + ".cfg";
+   int handle = FileOpen(path, FILE_READ | FILE_TXT | FILE_SHARE_READ | FILE_ANSI);
+   if(handle == INVALID_HANDLE)
+      return false; // Falls through to Tier 3 Global Seed / Default Template
+
+   outConfig = ReadAllText(handle);
+   FileClose(handle);
+   return true;
+}</code></pre>
+
+  <h2 id="s5">5. NinjaTrader 8 Atomic Persistence: <code>.tmp &rarr; Copy</code></h2>
+  <p><strong>Conclusion:</strong> Because NinjaTrader 8 runs <code>XQuantUltraChart</code> instances alongside desktop <code>AddOn</code> panels in the same WPF/Direct2D process space, persisting account configs via <code>.tmp &rarr; Copy</code> prevents torn reads during concurrent save/reload cycles.</p>
+  <p>Writing directly over a live configuration file with <code>File.WriteAllText</code> truncates the target file to zero bytes before streaming new content. If another chart or AddOn panel reads that path mid-flush, deserialization fails and risks falling back unexpectedly. Writing the full payload to a staging <code>.tmp</code> file first and then copying over the target path keeps Tier 2 account files intact under concurrent UI updates:</p>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">private static string BuildNt8AccountScope(string connectionName, string accountName)
+{
+    string raw = $"{connectionName ?? "Default"}_{accountName ?? "Sim101"}";
+    foreach (char c in System.IO.Path.GetInvalidFileNameChars())
+        raw = raw.Replace(c, '_');
+    return raw;
+}
+
+private static void SaveConfigAtomic(string targetPath, string serializedPayload)
+{
+    string dir = System.IO.Path.GetDirectoryName(targetPath);
+    if (!string.IsNullOrEmpty(dir))
+        System.IO.Directory.CreateDirectory(dir);
+
+    string tmpPath = targetPath + ".tmp";
+    System.IO.File.WriteAllText(tmpPath, serializedPayload, new System.Text.UTF8Encoding(false));
+    System.IO.File.Copy(tmpPath, targetPath, overwrite: true);
+    System.IO.File.Delete(tmpPath);
+}</code></pre>
+
+  <h2 id="s6">6. Multi-Terminal Isolation Checklist &amp; Developer FAQ</h2>
+  <table>
+    <thead><tr><th>Design Check</th><th>Required Invariant</th></tr></thead>
+    <tbody>
+      <tr><td>Composite account key</td><td>Always scope by sanitized <code>BrokerServer / ConnectionName + "_" + AccountLogin / Name</code></td></tr>
+      <tr><td>MT5 chart independence &amp; account switch</td><td>Pair <code>ChartID</code> temp GV with account hash sentinel to trap <code>REASON_ACCOUNT</code></td></tr>
+      <tr><td>MT5 concurrent file reads</td><td>Open persisted files with <code>FILE_SHARE_READ</code></td></tr>
+      <tr><td>NT8 crash-safe disk writes</td><td>Stage to <code>.tmp</code> then overwrite via <code>Copy</code> between <code>XQuantUltraChart</code> &amp; <code>AddOn</code></td></tr>
+      <tr><td><code>Clear All</code> isolation</td><td>Clear only Tier 2 account scope; never propagate empty canvas to Tier 3 global seed</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Frequently Asked Questions</h3>
+  <p><strong>Q: What happens in MT5 if you store indicator state only by <code>ChartID()</code> without an account hash sentinel?</strong><br/>Switching accounts inside the same terminal (<code>REASON_ACCOUNT</code>) preserves existing chart windows and their <code>ChartID()</code> values—meaning the new account would erroneously inherit the previous account's hot GV configuration unless an account hash sentinel forces invalidation.</p>
+  <p><strong>Q: Why does XQuant use <code>FILE_SHARE_READ</code> on MT5?</strong><br/>Multiple charts running indicators on the same account frequently initialize simultaneously on terminal startup. Opening config files with <code>FILE_SHARE_READ</code> avoids sharing-violation read failures across concurrent chart threads.</p>
+  <p><strong>Q: How does the 3-tier recovery model guarantee a new account never starts blank?</strong><br/>When Tier 1 hot state misses and Tier 2 has no record for the new <code>Broker_Account</code> key, the loader falls back to Tier 3 (immutable global seed and default template), while per-account <code>Clear All</code> operations stay strictly scoped inside Tier 2.</p>
+
+  <div class="cta">
+    <div>
+      <h3>Unified Architecture Across MT5, NT8 &amp; cTrader</h3>
+      <p>Explore XQuant's cross-platform quantitative workstations, 400+ technical indicators, and risk-first execution panels.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant NT8 Workstation &rarr;</a>
+      <a class="btn btn-o" href="https://www.mql5.com/en/market/product/214993">XQuant TA Hub MT5</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/articles/ctrader-accessrights-none-localstorage-persistence-pitfalls.html">&larr; Prev: cTrader AccessRights.None LocalStorage</a>
+    <a href="https://xingducai.github.io/articles/xquant-unified-quant-architecture-ta-hub-truerisk-mfe-mae.html">Next: XQuant Unified Architecture &rarr;</a>
+  </div>
+</article></div></main>
+
+<footer><div class="wrap"><div class="ft">
+  <span>&copy; 2026 Xingdu Cai &middot; Independent Software Publisher</span>
+  <div>
+    <a href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant Suite</a>
+    <a href="https://xingducai.github.io/articles/">Articles</a>
+    <a href="mailto:g19866997794@gmail.com">Contact</a>
+  </div>
+</div></div></footer>
+</body>
+</html>

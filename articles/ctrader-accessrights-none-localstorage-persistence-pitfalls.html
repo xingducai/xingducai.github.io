@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>cTrader AccessRights.None LocalStorage Pitfalls: Fixing LocalStorageException &amp; Silent Config Loss — Xingdu Cai</title>
+<meta name="description" content="How XQuant prevents LocalStorageException and silent configuration loss in cTrader AccessRights.None plugins using SanitizeKey, FNV-1a 8-char hashing within the 50-char key limit, LocalStorageScope.Device reload, and INIT:1/PARAMS:1 state headers."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/ctrader-accessrights-none-localstorage-persistence-pitfalls.html"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="cTrader AccessRights.None LocalStorage Pitfalls &amp; State Machine Design"/>
+<meta property="og:description" content="Solving the <= 50 character &amp; alphanumeric-only LocalStorageException trap, cross-plugin Device reload, and First-Install vs Clear-All detection in cTrader 5.10+."/>
+<meta property="og:url" content="https://xingducai.github.io/articles/ctrader-accessrights-none-localstorage-persistence-pitfalls.html"/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"cTrader AccessRights.None LocalStorage Pitfalls: Fixing LocalStorageException & Silent Config Loss","datePublished":"2026-12-28","author":{"@type":"Person","name":"Xingdu Cai"},"about":["cTrader 5.10+","AccessRights.None","LocalStorageException","LocalStorageScope.Device","FNV-1a Hash","XQuant Suite"],"mainEntityOfPage":"https://xingducai.github.io/articles/ctrader-accessrights-none-localstorage-persistence-pitfalls.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why does cTrader throw LocalStorageException on keys containing underscores or over 50 characters?","acceptedAnswer":{"@type":"Answer","text":"cTrader LocalStorage strictly enforces a maximum key length of 50 characters and permits only ASCII letters, digits, and internal spaces. Characters such as underscores (_), hyphens, or leading/trailing whitespace trigger LocalStorageException at runtime."}},{"@type":"Question","name":"Why do cTrader AccessRights.None plugins silently lose configuration without crashing?","acceptedAnswer":{"@type":"Answer","text":"When a storage helper wraps LocalStorage.SetString in a broad catch block without sanitizing keys first, invalid keys (such as account-scoped keys containing underscores) throw LocalStorageException silently—resulting in zero persisted state on disk."}},{"@type":"Question","name":"How do you prevent key collisions when truncating long account scopes to 50 characters?","acceptedAnswer":{"@type":"Answer","text":"Normalize the raw scope via SanitizeKey (alphanumeric plus internal spaces only), then if SanitizeAccountScope exceeds 50 characters, truncate the prefix to at most 41 characters and append a space plus an 8-character FNV-1a hexadecimal hash of the original full scope."}},{"@type":"Question","name":"How do you distinguish First Install from an intentional user Clear All in cTrader LocalStorage?","acceptedAnswer":{"@type":"Answer","text":"Call LocalStorage.Reload(LocalStorageScope.Device) on startup, reset the in-memory static registry, and prefix serialized payloads with INIT:1 and PARAMS:1 header markers so an initialized empty workspace (Clear All) is never overwritten by default templates."}}]}</script>
+<meta name="rh:series" content="XQuant Suite"/>
+<meta name="rh:tag" content="cTrader Sandbox &amp; Storage · 7 min read"/>
+<meta name="rh:date" content="2026-12-28"/>
+</head>
+<body>
+<header><div class="wrap"><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/"><span class="brand-sq">XC</span><span>XINGDU CAI</span></a>
+  <div class="nav-r">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/articles/">Articles</a>
+    <a href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant NT8</a>
+    <a class="nav-cta" href="https://xingducai.github.io/articles/">All Notes &rarr;</a>
+  </div>
+</div></div></header>
+
+<section class="hero-band"><div class="wrap">
+  <div class="crumb"><a href="https://xingducai.github.io/articles/">&larr; Back to Engineering Notes</a><span>DEC 2026 &middot; XQUANT SUITE &middot; SANDBOX PERSISTENCE &middot; 7 MIN READ</span></div>
+  <h1>cTrader <code>AccessRights.None</code> LocalStorage Pitfalls: Fixing <code>LocalStorageException</code> &amp; Silent Config Loss</h1>
+  <p class="lead">Under <code>AccessRights.None</code>, cTrader plugins cannot touch the local filesystem and must rely on <code>LocalStorage</code>. Yet two undocumented constraints—an alphanumeric-plus-spaces whitelist and a strict 50-character ceiling—routinely cause silent zero-write failures unless engineered out systematically.</p>
+</div></section>
+
+<main class="wrap"><div class="layout"><article>
+  <div class="toc-bar">
+    <a href="#s1">1. Hidden Rules &amp; Silent Loss</a>
+    <a href="#s2">2. SanitizeKey &amp; FNV-1a</a>
+    <a href="#s3">3. Device Reload &amp; Registry</a>
+    <a href="#s4">4. INIT:1 / PARAMS:1 State</a>
+    <a href="#s5">5. Checklist &amp; FAQ</a>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">Max Key Length</div><div class="kpi-v">&le; 50 Chars</div></div>
+    <div class="kpi"><div class="kpi-l">Allowed Charset</div><div class="kpi-v">A-Z 0-9 Space</div></div>
+    <div class="kpi"><div class="kpi-l">Collision Guard</div><div class="kpi-v">FNV-1a 8-Hex</div></div>
+    <div class="kpi"><div class="kpi-l">Shared Scope</div><div class="kpi-v">Device Reload</div></div>
+  </div>
+
+  <h2 id="s1">1. The Hidden <code>LocalStorageException</code> &amp; Silent Config Loss Chain</h2>
+  <p><strong>TL;DR:</strong> cTrader's <code>LocalStorage</code> rejects any key longer than <strong>50 characters</strong> or containing any character outside <strong>letters, digits, and internal spaces</strong> (including underscores <code>_</code>), throwing <code>LocalStorageException</code> at runtime. When wrapped inside a broad <code>try/catch</code> block, this causes zero bytes to reach disk and silently wipes user layouts on every restart.</p>
+  <p>In standard .NET or MQL5 desktop development, scoping persisted state with keys like <code>xq_broker_server_123456_ta_hub</code> is idiomatic. Inside cTrader 5.10+ under <code>AccessRights.None</code>, however, underscores, hyphens, colons, dots, leading/trailing spaces, and keys exceeding 50 characters all fail validation inside <code>LocalStorage</code>.</p>
+  <p>Because plugin authors routinely guard storage I/O with defensive <code>catch (Exception)</code> handlers to prevent indicator crashes during chart teardown, <code>LocalStorageException</code> is swallowed silently. The symptom looks deceptive: in-memory state works during the session, no exception UI appears, yet zero files are persisted and every restart reverts to an empty screen.</p>
+
+  <table>
+    <thead><tr><th>Key / Storage Pattern</th><th>cTrader Behavior</th><th>Root Cause</th></tr></thead>
+    <tbody>
+      <tr><td><code>xq_account_1001_params</code></td><td>Throws <code>LocalStorageException</code></td><td>Underscores <code>_</code> are forbidden</td></tr>
+      <tr><td><code>" xq account 1001 "</code></td><td>Throws <code>LocalStorageException</code></td><td>Leading/trailing spaces are forbidden</td></tr>
+      <tr><td>51+ character alphanumeric key</td><td>Throws <code>LocalStorageException</code></td><td>Hard key length limit is <code>&le; 50</code></td></tr>
+      <tr><td>Broad <code>catch</code> around <code>SetString</code></td><td>Zero files written, silent loss</td><td>Swallows <code>LocalStorageException</code> without fallback</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="s2">2. Deterministic <code>SanitizeKey</code> &amp; Collision-Free <code>SanitizeAccountScope</code></h2>
+  <p><strong>Conclusion:</strong> Every storage key must pass through a strict <code>SanitizeKey</code> normalizer that maps illegal characters to single internal spaces, and long account identifiers must go through <code>SanitizeAccountScope</code>—which truncates oversized scopes and appends an <strong>8-character FNV-1a hexadecimal hash</strong> within the 50-character ceiling.</p>
+  <p>Truncating a long broker-plus-account string blindly at 50 characters creates a dangerous collision hazard: two long broker server names sharing a 50-character prefix would overwrite each other's risk limits and indicator presets. By hashing the <em>original</em> raw scope string with 32-bit FNV-1a (<code>0x811C9DC5</code> / <code>0x01000193</code>) and formatting it as 8 hexadecimal characters (<code>[0-9A-F]{8}</code>), the suffix remains 100% compliant with cTrader's alphanumeric-plus-spaces rule while guaranteeing unique isolation.</p>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">private static string SanitizeKey(string raw)
+{
+    if (string.IsNullOrWhiteSpace(raw)) return "XQ DEFAULT";
+
+    var sb = new System.Text.StringBuilder(raw.Length);
+    bool prevSpace = true; // trims leading spaces automatically
+    foreach (char ch in raw)
+    {
+        if (char.IsLetterOrDigit(ch))
+        {
+            sb.Append(ch);
+            prevSpace = false;
+        }
+        else if (!prevSpace)
+        {
+            sb.Append(' ');
+            prevSpace = true;
+        }
+    }
+
+    string cleaned = sb.ToString().TrimEnd();
+    if (cleaned.Length == 0) return "XQ DEFAULT";
+    if (cleaned.Length &lt;= 50) return cleaned;
+
+    string hash = ComputeFnv1aHex8(raw); // 8 hex chars (alphanumeric only)
+    string prefix = cleaned.Substring(0, 41).TrimEnd(); // 41 + 1 space + 8 = 50 max
+    return prefix.Length &gt; 0 ? $"{prefix} {hash}" : hash;
+}
+
+private static string SanitizeAccountScope(string brokerServer, string accountLogin)
+{
+    string rawScope = $"{brokerServer ?? ""} {accountLogin ?? ""}".Trim();
+    return SanitizeKey($"XQ {rawScope}");
+}
+
+private static string ComputeFnv1aHex8(string input)
+{
+    uint hash = 2166136261u;
+    foreach (char c in input)
+    {
+        hash ^= (byte)(c &amp; 0xFF);
+        hash *= 16777619u;
+        hash ^= (byte)((c &gt;&gt; 8) &amp; 0xFF);
+        hash *= 16777619u;
+    }
+    return hash.ToString("X8");
+}</code></pre>
+
+  <h2 id="s3">3. Cross-Plugin Sync: <code>LocalStorage.Reload(LocalStorageScope.Device)</code> &amp; Static Registry Reset</h2>
+  <p><strong>Conclusion:</strong> Multiple plugins or chart instances sharing device-level state via <code>XqLocalStore</code> can read stale in-memory snapshots unless startup explicitly calls <code>LocalStorage.Reload(LocalStorageScope.Device)</code> and resets the plugin's static registry.</p>
+  <p>In XQuant's sandboxed cTrader architecture, TA Hub indicators, TrueRisk OrderPad settings, and multi-chart workspaces persist through <code>XqLocalStore</code> backed by <code>LocalStorageScope.Device</code>. However, because cTrader may reuse host contexts or mount multiple plugin instances in sequence, relying on cached static dictionaries or un-reloaded <code>LocalStorage</code> views causes one chart's saves to be invisible—or overwritten—by another instance.</p>
+  <p>Executing <code>LocalStorage.Reload(LocalStorageScope.Device)</code> during boot followed by an explicit static registry reset forces every plugin instance to hydrate from the latest committed device-scope storage.</p>
+
+  <h2 id="s4">4. Distinguishing First Install vs. User <code>Clear All</code> via <code>INIT:1</code> / <code>PARAMS:1</code></h2>
+  <p><strong>Conclusion:</strong> Never infer state solely from whether an indicator list is empty; prefix <code>XqLocalStore</code> records with explicit <code>INIT:1</code> and <code>PARAMS:1</code> headers to separate <strong>First Install</strong>, <strong>Intentional Clear All</strong>, and <strong>Default Fallback</strong>.</p>
+  <p>A classic persistence bug occurs when a user clicks <strong>Clear All</strong> to wipe indicators off a chart: if the persistence layer sees zero active indicators on the next reload and assumes "no config found, apply starter template", the cleared indicators magically reappear on restart. Conversely, if a fresh install starts with an empty record, failing to apply defaults leaves new users staring at a blank workspace.</p>
+  <p>By tagging payloads with deterministic state headers, XQuant's boot loader resolves all three lifecycle states cleanly:</p>
+  <ul>
+    <li><strong>State A — First Install (<code>INIT</code> missing):</strong> No record exists for this scope yet. Seed the default starter template and persist <code>INIT:1</code>.</li>
+    <li><strong>State B — User <code>Clear All</code> (<code>INIT:1</code> present, empty indicator body):</strong> The workspace was explicitly initialized and later cleared by the user. Honor the empty canvas and do not re-inject starter indicators.</li>
+    <li><strong>State C — Default Fallback (missing/corrupted <code>PARAMS:1</code> block):</strong> Restore safe baseline parameters without erasing valid initialization flags.</li>
+  </ul>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">private enum StoreBootState { FirstInstall, UserCleared, LoadedParams, DefaultFallback }
+
+private StoreBootState InitializeXqLocalStore(string accountKey, out string rawPayload)
+{
+    LocalStorage.Reload(LocalStorageScope.Device);
+    ResetStaticIndicatorRegistry();
+
+    rawPayload = LocalStorage.GetString(accountKey, LocalStorageScope.Device);
+    if (string.IsNullOrEmpty(rawPayload))
+        return StoreBootState.FirstInstall;
+
+    bool hasInit = rawPayload.Contains("INIT:1");
+    bool hasParams = rawPayload.Contains("PARAMS:1");
+
+    if (hasInit &amp;&amp; !hasParams)
+        return StoreBootState.UserCleared; // Respect user's Clear All
+
+    if (hasInit &amp;&amp; hasParams)
+        return StoreBootState.LoadedParams;
+
+    return StoreBootState.DefaultFallback;
+}</code></pre>
+
+  <h2 id="s5">5. Sandbox Persistence Checklist &amp; Developer FAQ</h2>
+  <table>
+    <thead><tr><th>Verification Item</th><th>Production Standard</th></tr></thead>
+    <tbody>
+      <tr><td>Key character validation</td><td>ASCII letters, digits, and single internal spaces only (no <code>_</code>)</td></tr>
+      <tr><td>Key length ceiling</td><td>Hard cap at <code>&le; 50</code> chars via <code>SanitizeKey</code> + FNV-1a 8-hex suffix</td></tr>
+      <tr><td>Exception observability</td><td>Sanitize before <code>SetString</code>; never silently swallow <code>LocalStorageException</code></td></tr>
+      <tr><td>Cross-instance consistency</td><td>Run <code>LocalStorage.Reload(LocalStorageScope.Device)</code> + reset static registry</td></tr>
+      <tr><td>Three-state boot accuracy</td><td>Use <code>INIT:1</code> / <code>PARAMS:1</code> headers to protect <code>Clear All</code> from default re-seeding</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Frequently Asked Questions</h3>
+  <p><strong>Q: Why does <code>LocalStorage.SetString</code> fail when my key uses underscores like <code>XQ_EURUSD</code>?</strong><br/>cTrader enforces a strict character whitelist in <code>LocalStorage</code>: only letters, digits, and internal spaces are allowed. Underscores, hyphens, and leading/trailing spaces throw <code>LocalStorageException</code>.</p>
+  <p><strong>Q: What is the exact maximum key length for cTrader <code>LocalStorage</code>?</strong><br/>Keys must be <strong>50 characters or fewer</strong>. Any key at 51+ characters throws <code>LocalStorageException</code>, which is why long broker/account scopes should be truncated and disambiguated with an FNV-1a 8-character hex hash.</p>
+  <p><strong>Q: Can multiple cTrader plugins share state under <code>AccessRights.None</code>?</strong><br/>Yes. Store data under <code>LocalStorageScope.Device</code> and call <code>LocalStorage.Reload(LocalStorageScope.Device)</code> before reading on startup so each plugin instance observes the latest persisted bytes.</p>
+  <p><strong>Q: How do I stop default templates from coming back after a user clicks Clear All?</strong><br/>Write an explicit <code>INIT:1</code> header alongside <code>PARAMS:1</code>. When a user clears all modules, keep <code>INIT:1</code> persisted with an empty parameter payload so startup distinguishes an intentional clear from a first-time install.</p>
+
+  <div class="cta">
+    <div>
+      <h3>Built Across MT5, NinjaTrader 8 &amp; cTrader 5.10+</h3>
+      <p>See how XQuant applies deterministic engineering across all three quantitative trading terminals.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/articles/ctrader-5-algohost-ipc-performance-196s-to-035s.html">&larr; Read Part 1: 196s to 0.35s IPC Tuning</a>
+      <a class="btn btn-o" href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant Workstation</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/articles/ctrader-5-algohost-ipc-performance-196s-to-035s.html">&larr; Prev: cTrader 5.x 196s to 0.35s IPC Tuning</a>
+    <a href="https://xingducai.github.io/articles/multi-platform-account-config-isolation-3-tier-recovery.html">Next: 3-Tier Anti-Blank Recovery &rarr;</a>
+  </div>
+</article></div></main>
+
+<footer><div class="wrap"><div class="ft">
+  <span>&copy; 2026 Xingdu Cai &middot; Independent Software Publisher</span>
+  <div>
+    <a href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant Suite</a>
+    <a href="https://xingducai.github.io/articles/">Articles</a>
+    <a href="mailto:g19866997794@gmail.com">Contact</a>
+  </div>
+</div></div></footer>
+</body>
+</html>

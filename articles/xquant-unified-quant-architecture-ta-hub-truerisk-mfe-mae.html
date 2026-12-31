@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Inside XQuant's Unified Quant Architecture: 400+ Indicator Registry, Direct2D/Framed Rendering, TrueRisk &amp; 1m MFE/MAE Audit — Xingdu Cai</title>
+<meta name="description" content="Architectural deep-dive across MT5, NinjaTrader 8, and cTrader 5.10+: MQL5 CTaRegistry lazy instantiation &amp; PlotPool buffer reuse, NT8 Direct2D GPU rendering, cTrader framed main/sub-chart split, TrueRisk OrderPad sizing, and FIFO 1m MFE/MAE excursion auditing."/>
+<link rel="canonical" href="https://xingducai.github.io/articles/xquant-unified-quant-architecture-ta-hub-truerisk-mfe-mae.html"/>
+<link rel="stylesheet" href="../assets/site.css"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Inside XQuant's Unified Quant Architecture Across MT5, NT8 &amp; cTrader"/>
+<meta property="og:description" content="How TA Hub (400+ indicators), TrueRisk OrderPad, and 1m FIFO MFE/MAE excursion auditing stay responsive across MQL5, Direct2D, and sandboxed cTrader."/>
+<meta property="og:url" content="https://xingducai.github.io/articles/xquant-unified-quant-architecture-ta-hub-truerisk-mfe-mae.html"/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Inside XQuant's Unified Quant Architecture: 400+ Indicator Registry, Direct2D/Framed Rendering, TrueRisk & 1m MFE/MAE Audit","datePublished":"2026-12-30","author":{"@type":"Person","name":"Xingdu Cai"},"about":["XQuant Suite","MetaTrader 5 CTaRegistry","PlotPool","NinjaTrader 8 Direct2D","cTrader 5.10+","TrueRisk OrderPad","MFE MAE FIFO"],"mainEntityOfPage":"https://xingducai.github.io/articles/xquant-unified-quant-architecture-ta-hub-truerisk-mfe-mae.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does XQuant support 400+ technical indicators inside MetaTrader 5 without exhausting chart buffer memory?","acceptedAnswer":{"@type":"Answer","text":"XQuant uses CTaRegistry for lazy instantiation so unused indicators consume zero calculation or object overhead, combined with PlotPool buffer reuse and strict isolation between main-chart overlay caps and sub-chart indicator pools."}},{"@type":"Question","name":"How do rendering pipelines differ across MT5, NinjaTrader 8, and cTrader in XQuant?","acceptedAnswer":{"@type":"Answer","text":"MT5 relies on PlotPool MQL5 buffer reuse, NinjaTrader 8 uses WPF plus Direct2D GPU rendering across XQuantUltraChart and AddOn components, and sandboxed cTrader 5.10+ uses separated async/framed rendering for main and sub-charts."}},{"@type":"Question","name":"What metrics does the TrueRisk OrderPad compute in real time before order execution?","acceptedAnswer":{"@type":"Answer","text":"Using account equity, ATR-based automatic stop-loss distance, live spread/margin, and active position exposure, TrueRisk OrderPad computes LEV, RISK%, At-Risk capital, Init SL, and Today P&L simultaneously."}},{"@type":"Question","name":"How does XQuant Trade Ledger audit MFE and MAE accurately?","acceptedAnswer":{"@type":"Answer","text":"Closed trades are paired using deterministic FIFO matching and evaluated across 1-minute (1m) K-line bars between entry and exit timestamps to capture true intra-trade Maximum Favorable Excursion (MFE) and Maximum Adverse Excursion (MAE)."}}]}</script>
+<meta name="rh:series" content="XQuant Suite"/>
+<meta name="rh:tag" content="Quant Architecture · 9 min read"/>
+<meta name="rh:date" content="2026-12-30"/>
+</head>
+<body>
+<header><div class="wrap"><div class="nav">
+  <a class="brand" href="https://xingducai.github.io/"><span class="brand-sq">XC</span><span>XINGDU CAI</span></a>
+  <div class="nav-r">
+    <a href="https://xingducai.github.io/#products">Products</a>
+    <a href="https://xingducai.github.io/articles/">Articles</a>
+    <a href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant NT8</a>
+    <a class="nav-cta" href="https://xingducai.github.io/articles/">All Notes &rarr;</a>
+  </div>
+</div></div></header>
+
+<section class="hero-band"><div class="wrap">
+  <div class="crumb"><a href="https://xingducai.github.io/articles/">&larr; Back to Engineering Notes</a><span>DEC 2026 &middot; XQUANT SUITE &middot; FULL-STACK ARCHITECTURE &middot; 9 MIN READ</span></div>
+  <h1>Inside XQuant's Unified Quant Architecture: 400+ Indicator Registry, Direct2D/Framed Rendering, TrueRisk &amp; 1m MFE/MAE Audit</h1>
+  <p class="lead">Supporting 400+ technical indicators, real-time ATR risk sizing, and 1-minute MFE/MAE trade auditing simultaneously across MetaTrader 5, NinjaTrader 8, and sandboxed cTrader 5.10+ requires matching each terminal's native execution and GPU/memory model without sacrificing unified workflow semantics.</p>
+</div></section>
+
+<main class="wrap"><div class="layout"><article>
+  <div class="toc-bar">
+    <a href="#s1">1. Cross-Terminal Overview</a>
+    <a href="#s2">2. TA Hub &amp; PlotPool</a>
+    <a href="#s3">3. Rendering Pipelines</a>
+    <a href="#s4">4. TrueRisk OrderPad</a>
+    <a href="#s5">5. FIFO 1m MFE/MAE</a>
+    <a href="#s6">6. Architecture FAQ</a>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-l">TA Hub Engine</div><div class="kpi-v">400+ Indicators</div></div>
+    <div class="kpi"><div class="kpi-l">NT8 Graphics</div><div class="kpi-v">Direct2D GPU</div></div>
+    <div class="kpi"><div class="kpi-l">OrderPad Sizing</div><div class="kpi-v">ATR + Margin</div></div>
+    <div class="kpi"><div class="kpi-l">Excursion Audit</div><div class="kpi-v">FIFO &amp; 1m MFE/MAE</div></div>
+  </div>
+
+  <h2 id="s1">1. Unified Quant Architecture Across MT5, NinjaTrader 8 &amp; cTrader</h2>
+  <p><strong>TL;DR:</strong> XQuant unifies three core modules—<strong>TA Hub</strong> (400+ indicators/aliases), <strong>TrueRisk OrderPad</strong>, and <strong>Trade Ledger &amp; Excursion</strong>—across three radically different runtimes by adapting memory, rendering, and persistence to each platform's strengths while keeping analytical outputs identical.</p>
+
+  <table>
+    <thead><tr><th>Subsystem</th><th>MetaTrader 5 (MQL5)</th><th>NinjaTrader 8 (C# / WPF)</th><th>cTrader 5.10+ (C# / .NET)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Execution &amp; Sandbox</strong></td><td>OOP MQL5 engine; <code>FILE_SHARE_READ</code> sandbox files</td><td>Desktop <code>XQuantUltraChart</code> + <code>AddOn</code> coordination</td><td><code>AccessRights.None</code> isolated <code>algohost</code> process</td></tr>
+      <tr><td><strong>Indicator &amp; Render Engine</strong></td><td><code>CTaRegistry</code> lazy instantiation + <code>PlotPool</code> reuse</td><td><strong>Direct2D GPU</strong> hardware-accelerated rendering</td><td>Main/sub-chart separated async/framed rendering</td></tr>
+      <tr><td><strong>State &amp; Recovery</strong></td><td><code>ChartID</code> temp GV + account hash sentinel (<code>REASON_ACCOUNT</code>)</td><td><code>.tmp &rarr; Copy</code> atomic disk writes</td><td><code>XqLocalStore</code> + <code>LocalStorageScope.Device</code></td></tr>
+      <tr><td><strong>Core Modules</strong></td><td colspan="3">TA Hub (400+ indicators) &middot; TrueRisk OrderPad (<code>LEV</code> / <code>RISK%</code> / <code>At-Risk</code> / <code>Init SL</code> / <code>Today P&amp;L</code>) &middot; FIFO 1m MFE/MAE Audit</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="s2">2. TA Hub: <code>CTaRegistry</code> Lazy Instantiation, Alias Resolution &amp; <code>PlotPool</code> Reuse</h2>
+  <p><strong>Conclusion:</strong> Mounting 400+ indicators eagerly exhausts terminal plot buffers and startup time; XQuant routes every indicator and alias through <code>CTaRegistry</code> lazy instantiation, enforces main-chart overlay limits with isolated sub-chart pools, and recycles plot arrays through <code>PlotPool</code>.</p>
+  <p>In MQL5, allocating indicator buffers upfront for hundreds of oscillators and overlays degrades both RAM footprint and chart attach latency. TA Hub decouples the <strong>catalog &amp; alias engine</strong> (400+ technical indicators and common naming aliases) from runtime instantiation:</p>
+  <ul>
+    <li><strong>Lazy Instantiation (<code>CTaRegistry</code>):</strong> Indicator evaluators are instantiated on demand only when mounted by a user template or dynamic parameter editor action.</li>
+    <li><strong>Main-Chart Cap &amp; Sub-Chart Pool Isolation:</strong> Main-chart price overlays enforce a deterministic overlay cap while sub-chart oscillators draw from an isolated sub-chart pool, preventing visual collision and buffer exhaustion.</li>
+    <li><strong><code>PlotPool</code> Buffer Reuse:</strong> Removing or switching indicators releases fixed slots back into <code>PlotPool</code> instead of churning heap allocations on every parameter edit.</li>
+    <li><strong>Dynamic Parameter Editor &amp; Backfill:</strong> Editing parameters updates the active registry slot in place and backfills persisted config immediately across restarts.</li>
+  </ul>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">// MQL5 TA Hub Lazy Registry &amp; PlotPool Slot Acquisition
+class CTaRegistry
+{
+public:
+   CIndicatorNode* AcquireByAlias(const string aliasName, const bool isSubChart)
+   {
+      string canonicalId = ResolveAlias(aliasName); // Maps 400+ indicators &amp; aliases
+      if(!CanMountInPool(isSubChart))               // Enforces main overlay cap vs sub pool
+         return NULL;
+
+      int slotId = m_plotPool.AcquireSlot(isSubChart);
+      if(slotId &lt; 0) return NULL;
+
+      // Lazy instantiation only when actually mounted on chart
+      CIndicatorNode* node = CreateLazyNode(canonicalId, slotId);
+      if(node != NULL) HydratePersistedParams(node);
+      return node;
+   }
+
+   void ReleaseNode(CIndicatorNode* node, const bool isSubChart)
+   {
+      if(node == NULL) return;
+      m_plotPool.ReleaseSlot(node.SlotId(), isSubChart); // Reuse buffer without realloc churn
+      delete node;
+   }
+};</code></pre>
+
+  <h2 id="s3">3. Cross-Platform Graphics Paths: Direct2D GPU vs. Framed cTrader Rendering</h2>
+  <p><strong>Conclusion:</strong> Rather than forcing a lowest-common-denominator canvas abstraction, XQuant uses <strong>Direct2D GPU rendering</strong> on NinjaTrader 8 desktop and <strong>separated main/sub-chart async/framed rendering</strong> inside cTrader's out-of-process <code>algohost</code> sandbox.</p>
+  <p>Each trading terminal has a fundamentally different UI bottleneck:</p>
+  <ul>
+    <li><strong>NinjaTrader 8 (WPF + Direct2D GPU):</strong> Desktop <code>XQuantUltraChart</code> instances render high-density overlays, Smart Money structures, and OrderPad state directly via Direct2D hardware acceleration while coordinating trade actions cleanly with the NinjaTrader <code>AddOn</code> layer.</li>
+    <li><strong>cTrader 5.10+ (Main/Sub-Chart Framed Split):</strong> Because cTrader plugins communicate over cross-process IPC, rendering main-chart overlays and sub-chart panels in a single synchronous pass stalls the UI thread. Separating main-chart indicator execution (~25ms) from async/framed sub-chart rendering (~96ms), paired with <code>8&ndash;80ms</code> regular refresh ticks, keeps charting fluid under <code>AccessRights.None</code>.</li>
+  </ul>
+
+  <h2 id="s4">4. TrueRisk OrderPad: Equity, ATR Stop Distance &amp; Exposure Linkage</h2>
+  <p><strong>Conclusion:</strong> TrueRisk OrderPad eliminates manual lot-size guesswork by linking live account equity, ATR-derived stop-loss distance, real-time spread/margin, and existing open positions into five synchronized pre-trade metrics: <code>LEV</code>, <code>RISK%</code>, <code>At-Risk</code>, <code>Init SL</code>, and <code>Today P&amp;L</code>.</p>
+  <p>Discretionary traders often miscalculate effective account leverage when adding a second or third correlated position mid-session. OrderPad computes proposed order impact jointly with active exposure:</p>
+  <ul>
+    <li><strong><code>Init SL</code>:</strong> Derived automatically from current <strong>ATR</strong> stop-loss distance (or user-adjusted level) plus real-time bid/ask spread awareness.</li>
+    <li><strong><code>At-Risk</code> &amp; <code>RISK%</code>:</strong> Exact currency capital exposed if <code>Init SL</code> triggers, normalized against live account equity.</li>
+    <li><strong><code>LEV</code> &amp; Margin Linkage:</strong> Effective notional leverage factoring in both the staged order and active open positions against available margin.</li>
+    <li><strong><code>Today P&amp;L</code>:</strong> Daily realized + floating performance (accelerated via <code>History</code> count caching on cTrader so ticks stay within 8&ndash;80ms).</li>
+  </ul>
+
+  <h2 id="s5">5. Trade Ledger &amp; Excursion Audit: FIFO Matching + 1m K-Line MFE/MAE</h2>
+  <p><strong>Conclusion:</strong> Measuring win rate alone hides execution leakage; XQuant's Trade Ledger pairs closed executions via strict <strong>FIFO</strong> accounting and replays <strong>1-minute (1m) K-line</strong> bars across each trade's holding window to extract true MFE and MAE.</p>
+  <p>Broker statements report only final closed net P&amp;L. Without intra-trade excursion metrics, a trader cannot tell whether a +1R winner first suffered a -2.5R drawdown (excessive stop stress) or gave back +4R of peak profit before closing. XQuant reconstructs exact trade telemetry deterministically:</p>
+
+<pre style="overflow-x:auto;padding:14px 16px;border-radius:8px;background:#0f172a;color:#e2e8f0;font-size:13px;line-height:1.55"><code style="display:block;background:none;color:inherit;padding:0;border:none;box-shadow:none;border-radius:0">// FIFO Excursion Audit Using 1m K-Line High/Low Extremes
+private ExcursionResult AuditClosedLotFifo(ClosedLot lot, IReadOnlyList&lt;Bar1m&gt; bars1m)
+{
+    double mfe = 0.0; // Maximum Favorable Excursion
+    double mae = 0.0; // Maximum Adverse Excursion
+
+    foreach (var bar in bars1m)
+    {
+        if (bar.OpenTime &lt; lot.EntryTime || bar.OpenTime &gt; lot.ExitTime)
+            continue;
+
+        if (lot.IsLong)
+        {
+            double fav = bar.High - lot.EntryPrice;
+            double adv = lot.EntryPrice - bar.Low;
+            if (fav &gt; mfe) mfe = fav;
+            if (adv &gt; mae) mae = adv;
+        }
+        else
+        {
+            double fav = lot.EntryPrice - bar.Low;
+            double adv = bar.High - lot.EntryPrice;
+            if (fav &gt; mfe) mfe = fav;
+            if (adv &gt; mae) mae = adv;
+        }
+    }
+    return new ExcursionResult(mfe, mae);
+}</code></pre>
+
+  <h2 id="s6">6. Engineering Summary &amp; Architecture FAQ</h2>
+  <table>
+    <thead><tr><th>Module</th><th>Key Engineering Mechanism</th><th>Operational Outcome</th></tr></thead>
+    <tbody>
+      <tr><td><strong>TA Hub</strong></td><td><code>CTaRegistry</code> lazy load + <code>PlotPool</code> + main/sub pool isolation</td><td>400+ indicators &amp; aliases with bounded buffer overhead</td></tr>
+      <tr><td><strong>Rendering</strong></td><td>NT8 Direct2D GPU; cTrader framed main/sub split</td><td>Fluid multi-chart repaint &amp; 8&ndash;80ms refresh budget</td></tr>
+      <tr><td><strong>TrueRisk OrderPad</strong></td><td>Equity + ATR SL + spread/margin + live position linkage</td><td>Real-time <code>LEV</code>, <code>RISK%</code>, <code>At-Risk</code>, <code>Init SL</code>, <code>Today P&amp;L</code></td></tr>
+      <tr><td><strong>Trade Ledger</strong></td><td>FIFO lot matching + 1m K-line extremum scan</td><td>Auditable MFE/MAE execution telemetry</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Frequently Asked Questions</h3>
+  <p><strong>Q: Why does XQuant separate main-chart overlay caps from the sub-chart indicator pool?</strong><br/>Main-chart overlays share price-scale real estate and buffer budgets directly on candles, whereas oscillators run in isolated sub-chart panes. Isolating the pools prevents noisy sub-chart edits from exhausting or invalidating primary price overlays.</p>
+  <p><strong>Q: Why use 1m K-lines instead of higher timeframes for MFE/MAE excursion auditing?</strong><br/>Higher-timeframe candles mask intra-bar wicks that hit adverse or favorable extremes before closing. Replaying 1m bars between exact FIFO entry and exit timestamps captures realistic MFE and MAE boundaries.</p>
+  <p><strong>Q: How does XQuant maintain consistent behavior across MT5, NinjaTrader 8, and cTrader?</strong><br/>All three editions share the same analytical contracts—400+ indicator semantics, 3-tier anti-blank account isolation, ATR-linked TrueRisk metrics, and FIFO excursion auditing—while adapting I/O and rendering natively to MQL5, Direct2D, and <code>AccessRights.None</code>.</p>
+
+  <div class="cta">
+    <div>
+      <h3>Deploy XQuant Across Your Trading Terminals</h3>
+      <p>Available for NinjaTrader 8 (Direct2D), MetaTrader 5 (TA Hub v6.0), and cTrader 5.10+.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-w" href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant NT8 Workstation &rarr;</a>
+      <a class="btn btn-o" href="https://github.com/xingducai/XQuant-MT5-400-Indicator-Benchmark">MT5 400-Module Benchmark</a>
+    </div>
+  </div>
+
+  <div class="next-row">
+    <a href="https://xingducai.github.io/articles/multi-platform-account-config-isolation-3-tier-recovery.html">&larr; Prev: 3-Tier Anti-Blank Recovery</a>
+    <a href="https://xingducai.github.io/articles/">All Engineering Notes &rarr;</a>
+  </div>
+</article></div></main>
+
+<footer><div class="wrap"><div class="ft">
+  <span>&copy; 2026 Xingdu Cai &middot; Independent Software Publisher</span>
+  <div>
+    <a href="https://xingducai.github.io/XQuant-NT8-Workstation/">XQuant Suite</a>
+    <a href="https://xingducai.github.io/articles/">Articles</a>
+    <a href="mailto:g19866997794@gmail.com">Contact</a>
+  </div>
+</div></div></footer>
+</body>
+</html>
